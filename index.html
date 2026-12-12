@@ -110,7 +110,14 @@ h2.sec small{font-weight:400;font-size:14px;color:var(--mute)}
 p.alt{font-family:Newsreader,serif;font-style:italic;color:var(--mute);font-size:calc(var(--rs) - 1px);line-height:1.55;margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line)}
 .vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:28px}
 .vocab button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;min-height:56px}
-.vocab b{font-weight:600}.vocab span{font-size:14px;color:var(--mute)}
+.vocab b{font-weight:600}
+.tocsel{min-height:44px;max-width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:15px}
+.fulltext h2{font-family:Newsreader,serif;font-weight:500;font-size:30px;margin:18px 0 18px}
+.fulltext p{font-family:Newsreader,serif;font-size:var(--rs);line-height:1.7;margin:0 0 16px;max-width:66ch}
+.fulltext p.now{background:var(--hl);border-radius:6px}
+.getfull{display:grid;gap:8px}
+.getfull a{display:flex;flex-direction:column;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}
+.getfull span{font-size:14px;color:var(--mute)}.vocab span{font-size:14px;color:var(--mute)}
 .done-tag{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
 a.btn{color:inherit;text-decoration:none}
 .bk{text-align:left;display:block;width:100%}
@@ -340,7 +347,7 @@ const cu=n=>(window.claude&&typeof claude.use==='function')?claude.use(n).catch(
 const TOPICS=[["AI","#3d5afe","#dfe4ff"],["Meditation","#2f7d6d","#d3ece5"],["Corporate culture","#d9480f","#ffe0cc"],["Motivation & Inspiration","#e0a800","#fff2c2"],["Personal development","#7048e8","#e7dfff"],["Strategy & Power","#1a1a1a","#f1c7c7"],["Money","#2b8a3e","#d6f5dc"],["Travel","#1c7ed6","#d4ebff"],["History","#9c6644","#efe3d8"],["Politics","#c2255c","#ffdeeb"],["Sports","#f76707","#ffe6cf"],["Customer experience","#0b7285","#c5f6fa"],["Sales","#862e9c","#f3d9fa"],["Psychology","#5c940d","#e9fac8"],["Deutsch lernen","#1f1f1f","#ffd43b"]];
 const TC=Object.fromEntries(TOPICS.map(t=>[t[0],t]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let LIB=[],AI=LS.get('ess-ai',[]),DEF=()=>({saved:[],notes:{},bnotes:{},prog:{},done:{},chr:{},days:{},hl:[],rev:{},quiz:{},paths:[],newd:{},goal:5}),S=Object.assign(DEF(),LS.get('ess-state',{})),CH=LS.get('ess-ch',{});
+let LIB=[],AI=LS.get('ess-ai',[]),DEF=()=>({saved:[],notes:{},bnotes:{},prog:{},done:{},chr:{},days:{},hl:[],rev:{},quiz:{},paths:[],newd:{},goal:5,fpos:{},fread:{}}),S=Object.assign(DEF(),LS.get('ess-state',{})),CH=LS.get('ess-ch',{});
 let P=Object.assign({voice:'',rate:1,size:19,lang:'en'},LS.get('ess-prefs',{}));
 let filter='All',query='',lookMode=false,cur=null,sample=null,tts=null,db=null,uid=null,stRef=null;
 const all=()=>LIB.concat(AI.filter(a=>!LIB.some(b=>b.id===a.id)));
@@ -367,7 +374,7 @@ function cover(b){
 }
 const pct=b=>{const p=S.prog[b.id];return p==null?0:Math.round((p+1)/b.ideas.length*100)};
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function status(b){const lv=b.level?`<b style="display:inline;font-weight:600">${b.level}</b> · `:(altOf(b)?'EN · DE · ':'');return lv+status0(b)}
+function status(b){const lv=b.level?`<b style="display:inline;font-weight:600">${b.level}</b> · `:(b.full?'Full book · ':'')+(altOf(b)?'EN · DE · ':'');return lv+status0(b)}
 function status0(b){
  if(S.done[b.id])return `<span class="done-tag">${CHECK.replace('<svg','<svg width="14" height="14"')} Read</span>`;
  const c=CH[b.id],cr=(S.chr[b.id]||[]).length;
@@ -396,9 +403,9 @@ function renderLibrary(){
  $('#chips').innerHTML=['All',...TOPICS.map(t=>t[0])].map(n=>`<button class="chip" data-topic="${esc(n)}" aria-pressed="${n===filter}">${n==='All'?'':`<i style="background:${TC[n][1]}"></i>`}${esc(n)}</button>`).join('');
  const q=query.toLowerCase();
  const base=all().filter(b=>(filter==='All'||b.topic===filter)&&(!q||[b.t,b.a,b.topic,b.hook,...b.ideas.flat()].join(' ').toLowerCase().includes(q)));
- const list=base.filter(b=>readF==='all'||(readF==='de'?langs(b).includes('de'):(readF==='read')===!!S.done[b.id]));
+ const list=base.filter(b=>readF==='all'||(readF==='de'?langs(b).includes('de'):readF==='full'?!!b.full:(readF==='read')===!!S.done[b.id]));
  const nr=base.filter(b=>S.done[b.id]).length;
- $('#libHead').innerHTML=`<div class="chips" style="padding:0"><button class="chip" data-readf="all" aria-pressed="${readF==='all'}">All ${base.length}</button><button class="chip" data-readf="unread" aria-pressed="${readF==='unread'}">To read ${base.length-nr}</button><button class="chip" data-readf="read" aria-pressed="${readF==='read'}">Read ${nr}</button><button class="chip" data-readf="de" aria-pressed="${readF==='de'}">In German ${base.filter(b=>langs(b).includes('de')).length}</button></div>${filter!=='All'?`<button class="btn" data-playtopic="${esc(filter)}">Listen to all of ${esc(filter)}</button>`:''}${STANDALONE?'':'<a class="btn" href="#ask">Add any book with AI</a>'}<span class="muted" style="font-size:14px">Tap the tick under a cover to mark a book as read.</span>`;
+ $('#libHead').innerHTML=`<div class="chips" style="padding:0"><button class="chip" data-readf="all" aria-pressed="${readF==='all'}">All ${base.length}</button><button class="chip" data-readf="unread" aria-pressed="${readF==='unread'}">To read ${base.length-nr}</button><button class="chip" data-readf="read" aria-pressed="${readF==='read'}">Read ${nr}</button><button class="chip" data-readf="de" aria-pressed="${readF==='de'}">In German ${base.filter(b=>langs(b).includes('de')).length}</button><button class="chip" data-readf="full" aria-pressed="${readF==='full'}">Full books ${base.filter(b=>b.full).length}</button></div>${filter!=='All'?`<button class="btn" data-playtopic="${esc(filter)}">Listen to all of ${esc(filter)}</button>`:''}${STANDALONE?'':'<a class="btn" href="#ask">Add any book with AI</a>'}<span class="muted" style="font-size:14px">Tap the tick under a cover to mark a book as read.</span>`;
  $('#libGrid').innerHTML=list.length?list.map(card).join(''):`<div class="empty" style="grid-column:1/-1">${q?`Nothing matches “${esc(query)}”. Try Ask AI to add it.`:readF==='read'?'No books marked as read here yet. Tap the tick under any cover.':'You have read everything here.'}</div>`;
 }
 function renderSaved(){
@@ -437,8 +444,8 @@ function renderBook(b){
  $('#reader').innerHTML=`<button class="back" data-back>← Back</button>
  <div class="rhead"><div>${cover(b)}</div><div><p class="kick">${esc(b.topic)}${isR?`<span class="badge">Level ${esc(b.level)}</span>`:''}${b.ai?'<span class="badge">added with AI</span>':''}${langs(b).length>1&&!isR?'<span class="badge">EN · DE</span>':''}</p><h1 lang="${pl}">${esc(P1.t)}</h1>${both&&P2&&P2.t!==P1.t?`<p class="alt" style="margin:0 0 6px">${esc(P2.t)}</p>`:''}<p class="by">${esc(b.a)}${b.y&&!isR?` · ${b.y<0?Math.abs(b.y)+' BC':b.y}`:''} · ${mins} min${isR?'':' of key ideas'}</p></div></div>
  <p class="hook readable" lang="${pl}">${esc(P1.hook)}</p>${P2?sub(P2.hook):''}
- <div class="tools"><button class="btn dark" data-play="${esc(b.id)}">Listen</button><button class="btn${sv?' on':''}" data-save="${esc(b.id)}">${sv?'Saved':'Save'}</button><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'Mark as read'}</button><button class="btn${lookMode?' on':''}" data-look aria-pressed="${lookMode}">Look up words</button>${langSwitch(b)}</div>
- ${isR?'':`<div class="tabs" role="tablist"><button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">Key ideas</button><button role="tab" data-tab="ch" aria-selected="${tab==='ch'}">Chapter by chapter</button></div>`}
+ <div class="tools"><button class="btn dark" data-play="${esc(b.id)}">Listen</button><button class="btn${sv?' on':''}" data-save="${esc(b.id)}">${sv?'Saved':'Save'}</button><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'Mark as read'}</button><button class="btn${lookMode?' on':''}" data-look aria-pressed="${lookMode}">Look up words</button>${b.full?`<button class="btn" data-tab="full">Read the full book</button>`:isR?'':`<button class="btn" data-getfull="${esc(b.id)}">Get the full book</button>`}${langSwitch(b)}</div>
+ ${isR?'':`<div class="tabs" role="tablist"><button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">Key ideas</button><button role="tab" data-tab="ch" aria-selected="${tab==='ch'}">Chapter by chapter</button>${b.full?`<button role="tab" data-tab="full" aria-selected="${tab==='full'}">Full book</button>`:''}</div>`}
  <div id="tabIdeas" ${tab==='ideas'||isR?'':'hidden'}>
  ${P1.ideas.map(([h,t],i)=>{const k=b.id+':'+i,h2=P2&&P2.ideas[i];return `<section class="idea" id="idea-${i}" data-i="${i}"><span class="n">${i+1} ${lb.of} ${P1.ideas.length}</span><h2 class="readable" lang="${pl}">${esc(h)}</h2>${both&&h2?`<p class="alt" style="margin:-4px 0 10px;font-weight:600">${esc(h2[0])}</p>`:''}<p class="readable" lang="${pl}">${esc(t)}</p>${both&&h2?sub(h2[1]):''}<div class="mini"><button data-say="${i}">Listen from here</button>${noteUI(k)}</div>${noteBox(k)}</section>`}).join('')}
  <div class="try"><b>${lb.try}</b><p class="readable" lang="${pl}">${esc(P1.act)}</p>${P2?sub(P2.act):''}</div>
@@ -446,6 +453,7 @@ function renderBook(b){
  <div class="row" style="margin:-8px 0 26px"><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'I finished this '+(isR?'story':'book')}</button>${isR?'':'<button class="btn" data-tab="ch">Go to chapter by chapter</button>'}</div>
  </div>
  ${isR?'':`<div id="tabCh" ${tab==='ch'?'':'hidden'}>${chaptersHTML(b)}</div>`}
+ ${b.full?`<div id="tabFull" ${tab==='full'?'':'hidden'}>${tab==='full'?fullHTML(b):''}</div>`:''}
  <div class="chat"><h2 class="sec" style="margin:10px 0 0">Ask about this ${isR?'story':'book'}</h2><form class="askbox" data-chat><input placeholder="${isR?'e.g. Explain the grammar in chapter 2':'e.g. How do I apply this at work?'}" aria-label="Question" autocomplete="off"><button class="btn dark" type="submit">Ask</button></form><div class="answer" id="answer"></div></div>
  <div id="bookHl"></div>
  <h2 class="sec" style="margin-top:10px">My notes</h2><textarea class="note" data-bn="${esc(b.id)}" placeholder="Thoughts, new words, how you'll use it…" aria-label="Notes">${esc(S.bnotes[b.id]||'')}</textarea>`;
@@ -616,6 +624,26 @@ function vocabHTML(b){
 }
 function vocabLookup(w){const k=w.toLowerCase();for(const b of all())for(const [d,e] of b.vocab||[])if(d.toLowerCase().split(/[\s/]+/).includes(k)||d.toLowerCase()===k)return {d,e};return null}
 
+/* ---------- full books ---------- */
+let FULL={};
+async function loadFull(b){if(FULL[b.id])return FULL[b.id];const r=await fetch(b.full);if(!r.ok)throw 0;const d=await r.json();FULL[b.id]=d;return d}
+function fullHTML(b){
+ const d=FULL[b.id];
+ if(!d){loadFull(b).then(()=>{if(cur&&cur.id===b.id&&tab==='full'){const el=$('#tabFull');if(el)el.innerHTML=fullHTML(b)}}).catch(()=>{const el=$('#tabFull');if(el)el.innerHTML='<div class="empty" style="margin-top:24px">Couldn’t load the full text. Open it once while online and it stays available offline.</div>'});return '<div class="empty" style="margin-top:24px">Loading the full book…</div>'}
+ const pos=Math.min(S.fpos[b.id]||0,d.chapters.length-1),c=d.chapters[pos],rd=S.fread[b.id]||[];
+ return `<p class="chnote">${esc(d.tr)} · ${d.chapters.length} parts · about ${Math.round(d.words/230/60*10)/10} hours · ${rd.length} read · ${esc(d.src)}</p><div class="prog"><i style="width:${rd.length/d.chapters.length*100}%"></i></div>
+ <div class="row" style="margin:16px 0"><select id="fullToc" class="tocsel" aria-label="Choose a part">${d.chapters.map((x,i)=>`<option value="${i}" ${i===pos?'selected':''}>${rd.includes(i)?'✓ ':''}${esc(x.title)}</option>`).join('')}</select><button class="btn dark" data-playfull>Listen to this part</button></div>
+ <article class="fulltext"><h2 class="readable">${esc(c.title)}</h2>${c.paras.map((p,i)=>`<p class="readable" id="fp-${i}">${esc(p)}</p>`).join('')}</article>
+ <div class="row" style="justify-content:space-between;margin:28px 0">${pos>0?`<button class="btn" data-fpos="${pos-1}">← Previous</button>`:'<span></span>'}${pos<d.chapters.length-1?`<button class="btn dark" data-fpos="${pos+1}" data-fdone="${pos}">Next part →</button>`:`<button class="btn dark" data-fdone="${pos}" data-ffinish="1">Finish the book</button>`}</div>`;
+}
+const fullLines=b=>{const d=FULL[b.id];if(!d)return[];const c=d.chapters[Math.min(S.fpos[b.id]||0,d.chapters.length-1)];return [{id:'p-1',lang:'en',text:c.title},...c.paras.map((p,i)=>({id:'p'+i,lang:'en',text:p}))]};
+function getFull(b){
+ const q=encodeURIComponent(b.t+' '+b.a),qt=encodeURIComponent(b.t);
+ const links=[['Kobo Store','Buy the ebook straight to your Kobo',`https://www.kobo.com/search?query=${q}`],['Open Library','Borrow many books free with an account',`https://openlibrary.org/search?q=${q}`],['Libby','Borrow from a public library you’re a member of','https://libbyapp.com'],['Audible','The full audiobook',`https://www.audible.com/search?keywords=${q}`]];
+ $('#sheetBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3>${esc(b.t)}</h3><button class="icon" data-closesheet aria-label="Close">×</button></div><p class="muted" style="margin:6px 0 14px">This book is still under copyright, so Essence can't include the full text. You can get it legally here:</p><div class="getfull">${links.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener"><b>${n}</b><span>${d}</span></a>`).join('')}</div>`;
+ $('#sheet').hidden=false;
+}
+
 /* ---------- routing ---------- */
 function route(){
  const h=location.hash.slice(1)||'today';
@@ -673,13 +701,13 @@ function linesOf(b){
 const ICON_P='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>',ICON_PL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
 function showLine(id){if(id)A.started=true;
  const l=A.lines.find(x=>x.id===id);$('#plLine').textContent=l?l.text:'';
- document.querySelectorAll('.idea.now').forEach(e=>e.classList.remove('now'));
- if(cur&&A.book&&cur.id===A.book.id&&id&&(id[0]==='i'||id[0]==='c')){const el=$((id[0]==='i'?'#idea-':'#ch-')+id.slice(1));if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+ document.querySelectorAll('.idea.now,.fulltext p.now').forEach(e=>e.classList.remove('now'));
+ if(cur&&A.book&&cur.id===A.book.id&&id&&(id[0]==='i'||id[0]==='c'||id[0]==='p')){const el=$((id[0]==='i'?'#idea-':id[0]==='c'?'#ch-':'#fp-')+id.slice(1));if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
 }
 function setPlayer(on){$('#player').hidden=!on;$('#ppBtn').innerHTML=A.paused?ICON_PL:ICON_P;$('#ppBtn').setAttribute('aria-label',A.paused?'Resume':'Pause');$('#plRate').value=String(P.rate)}
 const chLines=b=>(CH[b.id]?.chapters||[]).map((c,i)=>({id:'c'+i,lang:'en',text:`${c.label||'Chapter '+(i+1)}. ${c.title}. ${c.summary}`.slice(0,1990)}));
 async function play(b,from=0,queue=[],mode){
- stopAudio(true);A.started=false;A.book=b;A.queue=queue;A.lines=(mode==='ch'?chLines(b):linesOf(b)).slice(from);if(!A.lines.length){stopAudio();return}A.playing=true;A.paused=false;
+ stopAudio(true);A.started=false;A.book=b;A.queue=queue;A.lines=(mode==='ch'?chLines(b):mode==='full'?fullLines(b):linesOf(b)).slice(from);if(!A.lines.length){stopAudio();return}A.playing=true;A.paused=false;
  $('#plTitle').textContent=b.t+' · '+b.a;setPlayer(true);
  if(tts){A.mode='tts';
   clearTimeout(A.wd);A.wd=setTimeout(()=>{if(A.playing&&!A.started)toast(NOSOUND)},6000);
@@ -832,6 +860,8 @@ async function mergeData(d){
  for(const [x,v] of Object.entries(I.chr||{}))S.chr[x]=[...new Set([...(S.chr[x]||[]),...v])];
  for(const [x,v] of Object.entries(I.days||{}))S.days[x]=Math.max(S.days[x]||0,v);
  for(const [x,v] of Object.entries(I.quiz||{}))S.quiz[x]=Math.max(S.quiz[x]||0,v);
+ for(const [x,v] of Object.entries(I.fpos||{}))S.fpos[x]=Math.max(S.fpos[x]||0,v);
+ for(const [x,v] of Object.entries(I.fread||{}))S.fread[x]=[...new Set([...(S.fread[x]||[]),...v])];
  for(const [x,v] of Object.entries(I.rev||{}))if(!S.rev[x]||S.rev[x].box<v.box)S.rev[x]=v;
  const hts=new Set(S.hl.map(x=>x.ts));for(const x of I.hl||[])if(!hts.has(x.ts))S.hl.push(x);S.hl.sort((a,b)=>b.ts-a.ts);
  const pids=new Set((S.paths||[]).map(x=>x.id));S.paths=[...(S.paths||[]),...(I.paths||[]).filter(x=>!pids.has(x.id))];
@@ -929,9 +959,13 @@ document.addEventListener('click',e=>{
  if(d.open){location.hash='book-'+d.open}
  else if(d.done){if(S.done[d.done])delete S.done[d.done];else{S.done[d.done]=Date.now();toast('Marked as read')}save();rerender()}
  else if(d.readf){readF=d.readf;renderLibrary()}
- else if(d.tab&&cur&&$('#tabCh')){tab=d.tab;$('#tabIdeas').hidden=tab!=='ideas';$('#tabCh').hidden=tab!=='ch';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));if(t.closest('.row'))$('.tabs').scrollIntoView({behavior:'smooth'})}
+ else if(d.tab&&cur&&$('#tabCh')){tab=d.tab;$('#tabIdeas').hidden=tab!=='ideas';$('#tabCh').hidden=tab!=='ch';if($('#tabFull')){$('#tabFull').hidden=tab!=='full';if(tab==='full')$('#tabFull').innerHTML=fullHTML(cur)}document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));if(t.closest('.row'))$('.tabs').scrollIntoView({behavior:'smooth'})}
  else if(d.chr!==undefined&&cur){const l=S.chr[cur.id]=S.chr[cur.id]||[],i=+d.chr,j=l.indexOf(i);j<0?l.push(i):l.splice(j,1);if(j<0)logAct(1);const c=CH[cur.id];if(c&&l.length===c.chapters.length&&!S.done[cur.id]){S.done[cur.id]=Date.now();toast('All chapters read. Book marked as read')}save();rerender()}
  else if(d.gench){genChapters(d.gench)}
+ else if(d.getfull){const b=byId(d.getfull);b&&getFull(b)}
+ else if(d.fpos!==undefined&&cur){if(d.fdone!==undefined){const l=S.fread[cur.id]=S.fread[cur.id]||[],n=+d.fdone;if(!l.includes(n)){l.push(n);logAct(1)}}S.fpos[cur.id]=+d.fpos;save();$('#tabFull').innerHTML=fullHTML(cur);$('.tabs').scrollIntoView()}
+ else if(d.ffinish&&cur){const l=S.fread[cur.id]=S.fread[cur.id]||[],n=+d.fdone;if(!l.includes(n))l.push(n);if(!S.done[cur.id])S.done[cur.id]=Date.now();save();toast('Finished. Book marked as read');rerender()}
+ else if(d.playfull!==undefined&&cur){play(cur,0,[],'full')}
  else if(d.bv&&cur){BV[cur.id]=d.bv;LS.set('ess-bv',BV);if(A.playing&&A.book&&A.book.id===cur.id)stopAudio();rerender()}
  else if(d.tr){translateBook(d.tr)}
  else if(d.sayde){sayWord(d.sayde,'de')}
@@ -962,6 +996,7 @@ document.addEventListener('click',e=>{
  else if(d.closesheet!==undefined){$('#sheet').hidden=true}
  else if(d.sayword){sayWord(d.sayword,d.lang||'en')}
 });
+document.addEventListener('change',e=>{if(e.target.id==='fullToc'&&cur){S.fpos[cur.id]=+e.target.value;save();$('#tabFull').innerHTML=fullHTML(cur);$('.tabs').scrollIntoView()}});
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.nk){const v=t.value;v.trim()?S.notes[t.dataset.nk]=v:delete S.notes[t.dataset.nk];save()}
