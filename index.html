@@ -87,7 +87,8 @@ h2.sec small{font-weight:400;font-size:14px;color:var(--mute)}
 .cv{position:relative;aspect-ratio:2/3;border-radius:4px 10px 10px 4px;overflow:hidden;background:var(--c2);color:#141414;display:flex;flex-direction:column;padding:10cqw 9cqw 9cqw;text-align:left;box-shadow:inset 5cqw 0 0 -3.6cqw rgb(0 0 0/.18),0 1px 2px rgb(0 0 0/.1),0 10px 22px -12px rgb(0 0 0/.45)}
 .cv svg{position:absolute;inset:0;width:100%;height:100%}
 .cv b,.cv i,.cv small{position:relative}
-.cv b{font-size:12.5cqw;line-height:1.02;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word}
+.cv b{font-size:12.5cqw;line-height:1.02;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.hook+p.alt{margin:-8px 0 22px}
 .cv.long b{font-size:10cqw}.cv.xl b{font-size:8.6cqw}
 .cv small{font-size:5.4cqw;opacity:.75;margin-top:3cqw}
 .cv i{font-style:normal;font-size:6.4cqw;font-weight:600;margin-top:auto}
@@ -103,6 +104,13 @@ h2.sec small{font-weight:400;font-size:14px;color:var(--mute)}
 .rd{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute)}
 .rd svg{width:18px;height:18px}
 .rd.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+p.alt{font-family:Newsreader,serif;font-style:italic;color:var(--mute);font-size:calc(var(--rs) - 1px);line-height:1.55;margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line)}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:28px}
+.vocab button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;min-height:56px}
+.vocab b{font-weight:600}.vocab span{font-size:14px;color:var(--mute)}
 .done-tag{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
 a.btn{color:inherit;text-decoration:none}
 .bk{text-align:left;display:block;width:100%}
@@ -305,6 +313,7 @@ textarea.note{width:100%;min-height:96px;margin-top:12px;border:1px solid var(--
  <div class="row" style="justify-content:space-between"><h3 id="setT">Settings</h3><button class="icon" id="closeSettings" aria-label="Close">×</button></div>
  <p class="muted" id="syncLine" style="margin:0;font-size:14px">Checking sync…</p>
  <div class="field"><label for="setGoal">Daily goal</label><select id="setGoal"><option value="3">3 ideas a day</option><option value="5">5 ideas a day</option><option value="10">10 ideas a day</option><option value="15">15 ideas a day</option></select></div>
+ <div class="field"><label for="setLang">Preferred reading language</label><select id="setLang"><option value="en">English</option><option value="de">Deutsch (where available)</option></select></div>
  <div class="field"><label for="setVoice">Reading voice</label><select id="setVoice"><option value="">Default voice</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></div>
  <div class="field"><label for="setSize">Reading text size</label><input type="range" id="setSize" min="16" max="24" step="1"></div>
  <div class="field"><label>Kobo e-reader</label>
@@ -328,11 +337,11 @@ textarea.note{width:100%;min-height:96px;margin-top:12px;border:1px solid var(--
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cu=n=>(window.claude&&typeof claude.use==='function')?claude.use(n).catch(()=>null):Promise.resolve(null);
-const TOPICS=[["AI","#3d5afe","#dfe4ff"],["Meditation","#2f7d6d","#d3ece5"],["Corporate culture","#d9480f","#ffe0cc"],["Motivation & Inspiration","#e0a800","#fff2c2"],["Personal development","#7048e8","#e7dfff"],["Strategy & Power","#1a1a1a","#f1c7c7"],["Money","#2b8a3e","#d6f5dc"],["Travel","#1c7ed6","#d4ebff"],["History","#9c6644","#efe3d8"],["Politics","#c2255c","#ffdeeb"],["Sports","#f76707","#ffe6cf"],["Customer experience","#0b7285","#c5f6fa"],["Sales","#862e9c","#f3d9fa"],["Psychology","#5c940d","#e9fac8"]];
+const TOPICS=[["AI","#3d5afe","#dfe4ff"],["Meditation","#2f7d6d","#d3ece5"],["Corporate culture","#d9480f","#ffe0cc"],["Motivation & Inspiration","#e0a800","#fff2c2"],["Personal development","#7048e8","#e7dfff"],["Strategy & Power","#1a1a1a","#f1c7c7"],["Money","#2b8a3e","#d6f5dc"],["Travel","#1c7ed6","#d4ebff"],["History","#9c6644","#efe3d8"],["Politics","#c2255c","#ffdeeb"],["Sports","#f76707","#ffe6cf"],["Customer experience","#0b7285","#c5f6fa"],["Sales","#862e9c","#f3d9fa"],["Psychology","#5c940d","#e9fac8"],["Deutsch lernen","#1f1f1f","#ffd43b"]];
 const TC=Object.fromEntries(TOPICS.map(t=>[t[0],t]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let LIB=[],AI=LS.get('ess-ai',[]),DEF=()=>({saved:[],notes:{},bnotes:{},prog:{},done:{},chr:{},days:{},hl:[],rev:{},quiz:{},paths:[],newd:{},goal:5}),S=Object.assign(DEF(),LS.get('ess-state',{})),CH=LS.get('ess-ch',{});
-let P=Object.assign({voice:'',rate:1,size:19},LS.get('ess-prefs',{}));
+let P=Object.assign({voice:'',rate:1,size:19,lang:'en'},LS.get('ess-prefs',{}));
 let filter='All',query='',lookMode=false,cur=null,sample=null,tts=null,db=null,uid=null,stRef=null;
 const all=()=>LIB.concat(AI.filter(a=>!LIB.some(b=>b.id===a.id)));
 const byId=id=>all().find(b=>b.id===id);
@@ -354,11 +363,12 @@ function cover(b){
  const [,c1,c2]=TC[b.topic]||TC['Personal development'],r=rng(b.id),s=Math.floor(r()*3),k=Math.floor(r()*4);
  const on=lum(c1)>.6?'#141414':'#ffffff',len=b.t.length,cls=len>34?' xl':len>18?' long':'';
  const ink=s===0?on:s===1?'#141414':'#ffffff',acc=s===0?c2:s===1?c1:c1;
- return `<div class="cvw"><div class="cv s${s}${cls}" style="--c1:${c1};--c2:${c2};--on:${on}">${motif(k,r,ink,acc)}<b>${esc(b.t)}</b><small>${esc(b.topic)}</small><i>${esc(b.a)}</i></div></div>`;
+ return `<div class="cvw"><div lang="${b.lang||'en'}" class="cv s${s}${cls}" style="--c1:${c1};--c2:${c2};--on:${on}">${motif(k,r,ink,acc)}<b>${esc(b.t)}</b><small>${esc(b.level?'Deutsch · '+b.level:b.topic)}</small><i>${esc(b.a)}</i></div></div>`;
 }
 const pct=b=>{const p=S.prog[b.id];return p==null?0:Math.round((p+1)/b.ideas.length*100)};
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function status(b){
+function status(b){const lv=b.level?`<b style="display:inline;font-weight:600">${b.level}</b> · `:(altOf(b)?'EN · DE · ':'');return lv+status0(b)}
+function status0(b){
  if(S.done[b.id])return `<span class="done-tag">${CHECK.replace('<svg','<svg width="14" height="14"')} Read</span>`;
  const c=CH[b.id],cr=(S.chr[b.id]||[]).length;
  if(c&&cr)return `${cr} of ${c.chapters.length} chapters read`;
@@ -386,9 +396,9 @@ function renderLibrary(){
  $('#chips').innerHTML=['All',...TOPICS.map(t=>t[0])].map(n=>`<button class="chip" data-topic="${esc(n)}" aria-pressed="${n===filter}">${n==='All'?'':`<i style="background:${TC[n][1]}"></i>`}${esc(n)}</button>`).join('');
  const q=query.toLowerCase();
  const base=all().filter(b=>(filter==='All'||b.topic===filter)&&(!q||[b.t,b.a,b.topic,b.hook,...b.ideas.flat()].join(' ').toLowerCase().includes(q)));
- const list=base.filter(b=>readF==='all'||(readF==='read')===!!S.done[b.id]);
+ const list=base.filter(b=>readF==='all'||(readF==='de'?langs(b).includes('de'):(readF==='read')===!!S.done[b.id]));
  const nr=base.filter(b=>S.done[b.id]).length;
- $('#libHead').innerHTML=`<div class="chips" style="padding:0"><button class="chip" data-readf="all" aria-pressed="${readF==='all'}">All ${base.length}</button><button class="chip" data-readf="unread" aria-pressed="${readF==='unread'}">To read ${base.length-nr}</button><button class="chip" data-readf="read" aria-pressed="${readF==='read'}">Read ${nr}</button></div>${filter!=='All'?`<button class="btn" data-playtopic="${esc(filter)}">Listen to all of ${esc(filter)}</button>`:''}${STANDALONE?'':'<a class="btn" href="#ask">Add any book with AI</a>'}<span class="muted" style="font-size:14px">Tap the tick under a cover to mark a book as read.</span>`;
+ $('#libHead').innerHTML=`<div class="chips" style="padding:0"><button class="chip" data-readf="all" aria-pressed="${readF==='all'}">All ${base.length}</button><button class="chip" data-readf="unread" aria-pressed="${readF==='unread'}">To read ${base.length-nr}</button><button class="chip" data-readf="read" aria-pressed="${readF==='read'}">Read ${nr}</button><button class="chip" data-readf="de" aria-pressed="${readF==='de'}">In German ${base.filter(b=>langs(b).includes('de')).length}</button></div>${filter!=='All'?`<button class="btn" data-playtopic="${esc(filter)}">Listen to all of ${esc(filter)}</button>`:''}${STANDALONE?'':'<a class="btn" href="#ask">Add any book with AI</a>'}<span class="muted" style="font-size:14px">Tap the tick under a cover to mark a book as read.</span>`;
  $('#libGrid').innerHTML=list.length?list.map(card).join(''):`<div class="empty" style="grid-column:1/-1">${q?`Nothing matches “${esc(query)}”. Try Ask AI to add it.`:readF==='read'?'No books marked as read here yet. Tap the tick under any cover.':'You have read everything here.'}</div>`;
 }
 function renderSaved(){
@@ -420,23 +430,25 @@ function chaptersHTML(b){
 }
 function renderBook(b){
  if(!cur||cur.id!==b.id)tab='ideas';
- cur=b;const sv=S.saved.includes(b.id),dn=!!S.done[b.id];
- const mins=Math.max(2,Math.round(b.ideas.flat().join(' ').split(' ').length/200));
+ cur=b;const sv=S.saved.includes(b.id),dn=!!S.done[b.id],pl=primLang(b),both=viewOf(b)==='both',sl=secLang(b),P1=txt(b,pl),P2=sl?txt(b,sl):null,isR=!!b.level;
+ const mins=Math.max(2,Math.round(P1.ideas.flat().join(' ').split(' ').length/200)),lb=LBL[pl]||LBL.en;
+ const sub=(a,k)=>both&&P2?`<p class="alt readable" lang="${sl}">${esc(a)}</p>`:'';
  $('#reader').className='reader'+(lookMode?' lookmode':'');$('#reader').dataset.bid=b.id;
  $('#reader').innerHTML=`<button class="back" data-back>← Back</button>
- <div class="rhead"><div>${cover(b)}</div><div><p class="kick">${esc(b.topic)}${b.ai?'<span class="badge">added with AI</span>':''}</p><h1>${esc(b.t)}</h1><p class="by">${esc(b.a)}${b.y?` · ${b.y<0?Math.abs(b.y)+' BC':b.y}`:''} · ${mins} min of key ideas</p></div></div>
- <p class="hook readable">${esc(b.hook)}</p>
- <div class="tools"><button class="btn dark" data-play="${esc(b.id)}">Listen</button><button class="btn${sv?' on':''}" data-save="${esc(b.id)}">${sv?'Saved':'Save'}</button><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'Mark as read'}</button><button class="btn${lookMode?' on':''}" data-look aria-pressed="${lookMode}">Look up words</button></div>
- <div class="tabs" role="tablist"><button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">Key ideas</button><button role="tab" data-tab="ch" aria-selected="${tab==='ch'}">Chapter by chapter</button></div>
- <div id="tabIdeas" ${tab==='ideas'?'':'hidden'}>
- ${b.ideas.map(([h,t],i)=>{const k=b.id+':'+i;return `<section class="idea" id="idea-${i}" data-i="${i}"><span class="n">${i+1} of ${b.ideas.length}</span><h2 class="readable">${esc(h)}</h2><p class="readable">${esc(t)}</p><div class="mini"><button data-say="${i}">Listen from here</button>${noteUI(k)}</div>${noteBox(k)}</section>`}).join('')}
- <div class="try"><b>Try this</b><p class="readable">${esc(b.act)}</p></div>
- <div class="row" style="margin:-8px 0 26px"><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'I finished this book'}</button><button class="btn" data-tab="ch">Go to chapter by chapter</button></div>
+ <div class="rhead"><div>${cover(b)}</div><div><p class="kick">${esc(b.topic)}${isR?`<span class="badge">Level ${esc(b.level)}</span>`:''}${b.ai?'<span class="badge">added with AI</span>':''}${langs(b).length>1&&!isR?'<span class="badge">EN · DE</span>':''}</p><h1 lang="${pl}">${esc(P1.t)}</h1>${both&&P2&&P2.t!==P1.t?`<p class="alt" style="margin:0 0 6px">${esc(P2.t)}</p>`:''}<p class="by">${esc(b.a)}${b.y&&!isR?` · ${b.y<0?Math.abs(b.y)+' BC':b.y}`:''} · ${mins} min${isR?'':' of key ideas'}</p></div></div>
+ <p class="hook readable" lang="${pl}">${esc(P1.hook)}</p>${P2?sub(P2.hook):''}
+ <div class="tools"><button class="btn dark" data-play="${esc(b.id)}">Listen</button><button class="btn${sv?' on':''}" data-save="${esc(b.id)}">${sv?'Saved':'Save'}</button><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'Mark as read'}</button><button class="btn${lookMode?' on':''}" data-look aria-pressed="${lookMode}">Look up words</button>${langSwitch(b)}</div>
+ ${isR?'':`<div class="tabs" role="tablist"><button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">Key ideas</button><button role="tab" data-tab="ch" aria-selected="${tab==='ch'}">Chapter by chapter</button></div>`}
+ <div id="tabIdeas" ${tab==='ideas'||isR?'':'hidden'}>
+ ${P1.ideas.map(([h,t],i)=>{const k=b.id+':'+i,h2=P2&&P2.ideas[i];return `<section class="idea" id="idea-${i}" data-i="${i}"><span class="n">${i+1} ${lb.of} ${P1.ideas.length}</span><h2 class="readable" lang="${pl}">${esc(h)}</h2>${both&&h2?`<p class="alt" style="margin:-4px 0 10px;font-weight:600">${esc(h2[0])}</p>`:''}<p class="readable" lang="${pl}">${esc(t)}</p>${both&&h2?sub(h2[1]):''}<div class="mini"><button data-say="${i}">Listen from here</button>${noteUI(k)}</div>${noteBox(k)}</section>`}).join('')}
+ <div class="try"><b>${lb.try}</b><p class="readable" lang="${pl}">${esc(P1.act)}</p>${P2?sub(P2.act):''}</div>
+ ${vocabHTML(b)}
+ <div class="row" style="margin:-8px 0 26px"><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'I finished this '+(isR?'story':'book')}</button>${isR?'':'<button class="btn" data-tab="ch">Go to chapter by chapter</button>'}</div>
  </div>
- <div id="tabCh" ${tab==='ch'?'':'hidden'}>${chaptersHTML(b)}</div>
- <div class="chat"><h2 class="sec" style="margin:10px 0 0">Ask about this book</h2><form class="askbox" data-chat><input placeholder="e.g. How do I apply this at work?" aria-label="Question about this book" autocomplete="off"><button class="btn dark" type="submit">Ask</button></form><div class="answer" id="answer"></div></div>
+ ${isR?'':`<div id="tabCh" ${tab==='ch'?'':'hidden'}>${chaptersHTML(b)}</div>`}
+ <div class="chat"><h2 class="sec" style="margin:10px 0 0">Ask about this ${isR?'story':'book'}</h2><form class="askbox" data-chat><input placeholder="${isR?'e.g. Explain the grammar in chapter 2':'e.g. How do I apply this at work?'}" aria-label="Question" autocomplete="off"><button class="btn dark" type="submit">Ask</button></form><div class="answer" id="answer"></div></div>
  <div id="bookHl"></div>
- <h2 class="sec" style="margin-top:10px">My notes on this book</h2><textarea class="note" data-bn="${esc(b.id)}" placeholder="Thoughts, quotes from your own reading, how you'll use it…" aria-label="Book notes">${esc(S.bnotes[b.id]||'')}</textarea>`;
+ <h2 class="sec" style="margin-top:10px">My notes</h2><textarea class="note" data-bn="${esc(b.id)}" placeholder="Thoughts, new words, how you'll use it…" aria-label="Notes">${esc(S.bnotes[b.id]||'')}</textarea>`;
  if(!sample)$('#reader .chat').hidden=true;
  renderHlInBook();watchProgress(b);
 }
@@ -477,6 +489,7 @@ function renderInsights(){
 
 /* ---------- learning paths ---------- */
 const PATHS=[
+ {id:'deutsch',t:'Deutsch lernen: A1 bis C1',d:'Ten graded stories and essays, from your first sentences to advanced texts.',b:['de-a1-tirana','de-a1-cafe','de-a2-berlin','de-a2-job','de-b1-kunde','de-b1-alpen','de-b2-koffer','de-b2-zuerich','de-c1-zuhoeren','de-c1-welten']},
  {id:'cx',t:'Customer-first leader',d:'From effortless service to loyalty that drives growth.',b:['effortless-experience','setting-the-table','unreasonable-hospitality','outside-in','ultimate-question','never-lose-customer','hug-your-haters']},
  {id:'b2b',t:'Build a B2B sales machine',d:'Discovery, pipeline and closing for outsourcing deals.',b:['mom-test','spin-selling','gap-selling','challenger-sale','fanatical-prospecting','predictable-revenue','trusted-advisor']},
  {id:'indie',t:'Go independent',d:'Skills, systems and mindset for consultants and freelancers.',b:['so-good','e-myth','trusted-advisor','naval','designing-your-life','four-thousand-weeks']},
@@ -568,6 +581,41 @@ function addHl(bid,text){if(!bid||!text)return;S.hl.unshift({b:bid,t:text.slice(
 function hlHTML(list){return list.map(h=>`<div class="hlq"><span>${esc(h.t)}</span><button data-delhl="${h.ts}" aria-label="Remove highlight">×</button></div>`).join('')}
 function renderHlInBook(){const el=$('#bookHl');if(!el||!cur)return;const l=S.hl.filter(h=>h.b===cur.id);el.innerHTML=l.length?`<h2 class="sec" style="margin-top:10px">Your highlights <small>${l.length}</small></h2>${hlHTML(l)}`:''}
 
+/* ---------- languages ---------- */
+const LN={en:'English',de:'Deutsch'},LBL={en:{try:'Try this',of:'of'},de:{try:'Probieren Sie das',of:'von'}};
+let TRN=LS.get('ess-tr',{}),BV=LS.get('ess-bv',{}),trBusy={};
+const altOf=b=>b.alt||TRN[b.id]||null;
+const baseLang=b=>b.lang||'en';
+function langs(b){const a=altOf(b);return a?[baseLang(b),a.lang]:[baseLang(b)]}
+function viewOf(b){const ls=langs(b);if(ls.length<2)return ls[0];const v=BV[b.id];if(v==='both'||ls.includes(v))return v;if(b.level)return baseLang(b);return ls.includes(P.lang)?P.lang:ls[0]}
+function primLang(b){const v=viewOf(b);return v==='both'?(b.level?baseLang(b):langs(b).includes(P.lang)?P.lang:baseLang(b)):v}
+function txt(b,l){const a=altOf(b);return a&&a.lang===l?{t:a.t||b.t,hook:a.hook,ideas:a.ideas,act:a.act}:{t:b.t,hook:b.hook,ideas:b.ideas,act:b.act}}
+function secLang(b){return langs(b).find(l=>l!==primLang(b))}
+async function storeTR(id,t){TRN[id]=t;LS.set('ess-tr',TRN);markDirty();if(db&&uid)try{await db.collection(`data/users/${uid}`).doc('tr-'+id).set(t)}catch(e){}}
+async function translateBook(id){
+ const b=byId(id);if(!b||!sample||trBusy[id])return;trBusy[id]=true;toast('Translating into German…');
+ try{
+  const r=await sample.json(`Translate this book summary from English into natural, fluent German (Sie-Form, plain modern style). Keep the meaning exactly; don't add content. Use the official German book title if one exists and you are sure of it, otherwise keep the original title.
+Return only JSON: {"t":"title","hook":"...","ideas":[["heading","text"], ...same number and order...],"act":"..."}
+${JSON.stringify({t:b.t,hook:b.hook,ideas:b.ideas,act:b.act})}`,{modelTier:'default'});
+  const ideas=(r&&Array.isArray(r.ideas)?r.ideas:[]).filter(x=>Array.isArray(x)&&x.length>=2).map(x=>[String(x[0]),String(x[1])]);
+  if(ideas.length!==b.ideas.length)throw 0;
+  await storeTR(id,{lang:'de',t:String(r.t||b.t),hook:String(r.hook||''),ideas,act:String(r.act||'')});
+  BV[id]='de';LS.set('ess-bv',BV);toast('Auf Deutsch verfügbar');
+ }catch(e){toast(e&&e.code==='rate_limited'?'Too many requests. Try again in a minute.':'Couldn’t translate right now. Please try again.')}
+ trBusy[id]=false;if(cur&&cur.id===id)rerender();
+}
+function langSwitch(b){
+ const ls=langs(b);
+ if(ls.length<2)return (baseLang(b)==='en'&&sample&&!b.level)?`<button class="btn" data-tr="${esc(b.id)}">${trBusy[b.id]?'Translating…':'Auf Deutsch übersetzen'}</button>`:'';
+ const v=viewOf(b);return `<div class="seg" role="group" aria-label="Language">${ls.map(l=>`<button data-bv="${l}" aria-pressed="${v===l}">${l.toUpperCase()}</button>`).join('')}<button data-bv="both" aria-pressed="${v==='both'}">${ls.map(l=>l.toUpperCase()).join(' + ')}</button></div>`;
+}
+function vocabHTML(b){
+ if(!b.vocab||!b.vocab.length)return '';
+ return `<h2 class="sec">Wortschatz <small>tap a word to hear it</small></h2><div class="vocab">${b.vocab.map(([d,e])=>`<button data-sayde="${esc(d)}"><b>${esc(d)}</b><span>${esc(e)}</span></button>`).join('')}</div>`;
+}
+function vocabLookup(w){const k=w.toLowerCase();for(const b of all())for(const [d,e] of b.vocab||[])if(d.toLowerCase().split(/[\s/]+/).includes(k)||d.toLowerCase()===k)return {d,e};return null}
+
 /* ---------- routing ---------- */
 function route(){
  const h=location.hash.slice(1)||'today';
@@ -600,7 +648,8 @@ async function initSync(){
   else if(!s.metadata.fromCache&&(S.saved.length||Object.keys(S.notes).length||Object.keys(S.done).length||Object.keys(S.days).length))push();
  },()=>{clearTimeout(timer);setSync('Saved on this device.')});
  db.collection(`data/users/${uid}`).onSnapshot(q=>{
-  for(const d of q.docs)if(d.id.startsWith('ch-')){const v=d.data();if(v&&Array.isArray(v.chapters))CH[d.id.slice(3)]=v}
+  for(const d of q.docs)if(d.id.startsWith('ch-')){const v=d.data();if(v&&Array.isArray(v.chapters))CH[d.id.slice(3)]=v}else if(d.id.startsWith('tr-')){const v=d.data();if(v&&Array.isArray(v.ideas))TRN[d.id.slice(3)]=v}
+  LS.set('ess-tr',TRN);
   LS.set('ess-ch',CH);
   const remote=q.docs.filter(d=>d.id.startsWith('ai-')).map(d=>d.data()).filter(valid),ids=new Set(remote.map(r=>r.id));
   if(q.metadata.fromCache){AI=remote.concat(AI.filter(a=>!ids.has(a.id)))}
@@ -616,7 +665,11 @@ async function removeAI(id){AI=AI.filter(a=>a.id!==id);LS.set('ess-ai',AI);markD
 
 /* ---------- audio ---------- */
 const A={queue:[],playing:false,paused:false,mode:null,book:null,lines:[]};
-const linesOf=b=>[{id:'h',text:`${b.t}, by ${b.a}. ${b.hook}`},...b.ideas.map(([h,t],i)=>({id:'i'+i,text:`${h}. ${t}`})),{id:'a',text:'Try this. '+b.act}];
+function linesOf(b){
+ const pl=primLang(b),both=viewOf(b)==='both',sl=secLang(b),P1=txt(b,pl),P2=sl?txt(b,sl):null,by={en:'by',de:'von'};
+ const out=[{id:'h',lang:pl,text:`${P1.t}, ${by[pl]||'by'} ${b.a}. ${P1.hook}`}];
+ P1.ideas.forEach(([h,t],i)=>{out.push({id:'i'+i,lang:pl,text:`${h}. ${t}`});if(both&&P2)out.push({id:'i'+i,lang:sl,text:`${P2.ideas[i][0]}. ${P2.ideas[i][1]}`})});
+ out.push({id:'a',lang:pl,text:(LBL[pl]||LBL.en).try+'. '+P1.act});return out}
 const ICON_P='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>',ICON_PL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
 function showLine(id){if(id)A.started=true;
  const l=A.lines.find(x=>x.id===id);$('#plLine').textContent=l?l.text:'';
@@ -624,26 +677,26 @@ function showLine(id){if(id)A.started=true;
  if(cur&&A.book&&cur.id===A.book.id&&id&&(id[0]==='i'||id[0]==='c')){const el=$((id[0]==='i'?'#idea-':'#ch-')+id.slice(1));if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
 }
 function setPlayer(on){$('#player').hidden=!on;$('#ppBtn').innerHTML=A.paused?ICON_PL:ICON_P;$('#ppBtn').setAttribute('aria-label',A.paused?'Resume':'Pause');$('#plRate').value=String(P.rate)}
-const chLines=b=>(CH[b.id]?.chapters||[]).map((c,i)=>({id:'c'+i,text:`${c.label||'Chapter '+(i+1)}. ${c.title}. ${c.summary}`.slice(0,1990)}));
+const chLines=b=>(CH[b.id]?.chapters||[]).map((c,i)=>({id:'c'+i,lang:'en',text:`${c.label||'Chapter '+(i+1)}. ${c.title}. ${c.summary}`.slice(0,1990)}));
 async function play(b,from=0,queue=[],mode){
  stopAudio(true);A.started=false;A.book=b;A.queue=queue;A.lines=(mode==='ch'?chLines(b):linesOf(b)).slice(from);if(!A.lines.length){stopAudio();return}A.playing=true;A.paused=false;
  $('#plTitle').textContent=b.t+' · '+b.a;setPlayer(true);
  if(tts){A.mode='tts';
   clearTimeout(A.wd);A.wd=setTimeout(()=>{if(A.playing&&!A.started)toast(NOSOUND)},6000);
-  try{await tts.speak(A.lines.map(l=>({id:l.id,text:l.text,voice:P.voice||undefined,language:'en',rate:P.rate})));next()}
+  try{await tts.speak(A.lines.map(l=>({id:l.id,text:l.text,voice:P.voice||undefined,language:l.lang||'en',rate:P.rate})));next()}
   catch(e){const c=e&&e.code;if(c==='not_granted'||c==='unavailable'){tts=null;play(b,from,queue,mode)}else if(c==='rate_limited'||c==='busy'){toast('The voice is busy, try again in a moment');stopAudio()}}
  }else if('speechSynthesis' in window){A.mode='web';webSpeak(0)}
  else{toast('Audio is not available on this device');stopAudio()}
 }
 function next(){if(!A.playing)return;const n=A.queue.shift();if(n)play(n,0,A.queue);else stopAudio()}
-function chunks(lines){const out=[];for(const l of lines){const parts=l.text.match(/[^.!?]+[.!?]*\s*/g)||[l.text];let buf='';for(const p of parts){if((buf+p).length>220&&buf.trim()){out.push({id:l.id,t:buf.trim()});buf=''}buf+=p}if(buf.trim())out.push({id:l.id,t:buf.trim()})}return out}
+function chunks(lines){const out=[];for(const l of lines){const parts=l.text.match(/[^.!?]+[.!?]*\s*/g)||[l.text];let buf='';for(const p of parts){if((buf+p).length>220&&buf.trim()){out.push({id:l.id,lang:l.lang,t:buf.trim()});buf=''}buf+=p}if(buf.trim())out.push({id:l.id,lang:l.lang,t:buf.trim()})}return out}
 let webVoice=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));return vs.find(v=>/Premium|Enhanced|Natural/i.test(v.name))||vs.find(v=>/Samantha|Daniel|Karen|Moira|Serena|Google US/i.test(v.name))||vs.find(v=>v.localService)||vs[0]||null}catch(e){return null}}
+function pickVoice(lang='en'){try{const vs=speechSynthesis.getVoices().filter(v=>new RegExp('^'+lang+'[-_]','i').test(v.lang));return vs.find(v=>/Premium|Enhanced|Natural/i.test(v.name))||vs.find(v=>/Samantha|Daniel|Karen|Moira|Serena|Google US|Anna|Helena|Markus|Google Deutsch/i.test(v.name))||vs.find(v=>v.localService)||vs[0]||null}catch(e){return null}}
 if('speechSynthesis' in window){try{webVoice=pickVoice();speechSynthesis.addEventListener('voiceschanged',()=>{webVoice=pickVoice()})}catch(e){}}
 const NOSOUND='No sound? Turn off Silent mode (the switch on the side of your iPhone) and turn up the volume.';
 function webSpeak(i){
  if(!A.playing)return;if(i===0)A.ch=chunks(A.lines);if(i>=A.ch.length)return next();
- const c=A.ch[i],u=new SpeechSynthesisUtterance(c.t);u.rate=P.rate;u.lang='en-US';const v=webVoice||pickVoice();if(v)u.voice=v;
+ const c=A.ch[i],u=new SpeechSynthesisUtterance(c.t),lg=c.lang||'en';u.rate=P.rate;u.lang=lg==='de'?'de-DE':'en-US';const v=lg==='en'?(webVoice||pickVoice('en')):pickVoice(lg);if(v)u.voice=v;
  u.onstart=()=>{A.started=true;showLine(c.id)};u.onend=()=>webSpeak(i+1);u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;if(!A.started){toast(e.error==='not-allowed'?'Tap Listen again to start the audio.':NOSOUND);stopAudio()}else webSpeak(i+1)};
  speechSynthesis.speak(u);
  if(i===0){clearTimeout(A.wd);A.wd=setTimeout(()=>{if(A.playing&&!A.started&&!speechSynthesis.speaking)toast(NOSOUND)},3000)}
@@ -698,7 +751,9 @@ Return only JSON: {"unit":"chapters","exact":true,"chapters":[{"label":"Chapter 
 let chatAbort=null;
 async function askBook(q){
  const out=$('#answer');if(!sample||!cur||!q)return;chatAbort&&chatAbort.abort();chatAbort=new AbortController();out.textContent='Thinking…';
- try{await sample(`You are a reading companion inside a book-essence app. Book: "${cur.t}" by ${cur.a}. Its core ideas: ${cur.ideas.map(x=>x[0]+': '+x[1]).join(' | ')}.
+ try{await sample(cur.level?`You are a friendly German tutor inside a reading app. The learner is reading a ${cur.level}-level German text titled "${cur.t}": ${cur.ideas.map(x=>x[0]+': '+x[1]).join(' | ')}.
+Answer their question in clear English (use German examples where useful), under 150 words. Explain grammar simply and give one short practice tip.
+Question: ${q}`:`You are a reading companion inside a book-essence app. Book: "${cur.t}" by ${cur.a}. Its core ideas: ${cur.ideas.map(x=>x[0]+': '+x[1]).join(' | ')}.
 The reader works in business development and team leadership. Answer their question in plain English in under 150 words, in your own words, with no long quotations from the book. If the book doesn't cover it, say so briefly and answer from general knowledge.
 Question: ${q}`,{cache:false,signal:chatAbort.signal,onText:({text})=>{out.textContent=text}})}
  catch(e){if(e&&e.name!=='AbortError')out.textContent=e&&e.code==='rate_limited'?'Too many questions right now, try again in a minute.':'Couldn’t answer right now.'}
@@ -715,16 +770,26 @@ function wordAt(x,y){
  const w=s.slice(a,b).replace(/^['’-]+|['’-]+$/g,'');return w.length>1?{w,ctx:sentence(s,a)}:null;
 }
 function sentence(s,i){let a=s.lastIndexOf('. ',i);a=a<0?0:a+2;let b=s.indexOf('. ',i);b=b<0?s.length:b+1;return s.slice(a,b).trim()}
-async function lookup(w,ctx){
+function sayWord(w,lang){
+ if(tts){tts.speak(w,{voice:P.voice||undefined,language:lang}).catch(()=>{});return}
+ try{if(speechSynthesis.speaking)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang=lang==='de'?'de-DE':'en-US';const v=pickVoice(lang);if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}
+}
+async function lookup(w,ctx,lang){
  const sb=$('#sheetBody');$('#sheet').hidden=false;$('#pick').hidden=true;
- const link=`<p style="margin:14px 0 0;font-size:14px"><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(w.toLowerCase())}" target="_blank" rel="noopener">Open in Wiktionary</a></p>`;
- const head=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3>${esc(w)}</h3><button class="icon" data-closesheet aria-label="Close">×</button></div>`;
- if(!sample){sb.innerHTML=head+'<p class="muted">Live definitions need the AI, available when this page is open in Claude.</p>'+link;return}
- sb.innerHTML=head+'<p class="muted">Looking it up…</p>';
+ const isDe=lang==='de',wk=isDe?'de':'en';
+ const link=`<p style="margin:14px 0 0;font-size:14px"><a href="https://${wk}.wiktionary.org/wiki/${encodeURIComponent(isDe?w:w.toLowerCase())}" target="_blank" rel="noopener">Open in Wiktionary</a></p>`;
+ const head=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3 lang="${wk}">${esc(w)}</h3><button class="icon" data-closesheet aria-label="Close">×</button></div>`;
+ const hear=`<button class="btn" style="margin-top:14px" data-sayword="${esc(w)}" data-lang="${wk}">Hear it</button>`;
+ const known=vocabLookup(w);
+ const offline=known?`<p class="serif" style="font-size:19px;margin:12px 0 0"><b>${esc(known.d)}</b> = ${esc(known.e)}</p>`:'';
+ if(!sample){sb.innerHTML=head+(offline||'<p class="muted">Live definitions need the AI, available in the Claude version of Essence.</p>')+hear+link;return}
+ sb.innerHTML=head+offline+'<p class="muted">Looking it up…</p>';
  try{
-  const r=await sample.json(`Define the English word "${w}" as it is used in this sentence: "${ctx}". Return only JSON: {"phonetic":"IPA","pos":"part of speech","meaning":"one plain-English sentence, in this context","example":"a short new example sentence","synonyms":["up to 3"],"albanian":"Albanian translation","german":"German translation"}`,{modelTier:'quick'});
-  sb.innerHTML=head+`<p class="muted" style="margin:4px 0 0">${esc(r.phonetic||'')} ${esc(r.pos||'')}</p><p class="serif" style="font-size:19px;margin:12px 0 0">${esc(r.meaning||'')}</p><dl><dt>Example</dt><dd>${esc(r.example||'')}</dd><dt>Similar</dt><dd>${esc((r.synonyms||[]).join(', '))}</dd><dt>Shqip</dt><dd>${esc(r.albanian||'')}</dd><dt>Deutsch</dt><dd>${esc(r.german||'')}</dd></dl>${tts?`<button class="btn" style="margin-top:14px" data-sayword="${esc(w)}">Hear it</button>`:''}`+link;
- }catch(e){sb.innerHTML=head+'<p class="muted">Couldn’t look that up right now.</p>'+link}
+  const r=isDe?await sample.json(`Explain the German word "${w}" for a learner, as it is used in this sentence: "${ctx}". Return only JSON: {"base":"dictionary form with article for nouns","pos":"part of speech in English","english":"English translation in this context","albanian":"Albanian translation","meaning":"one simple sentence in English explaining it in this context","example":"a short new German example sentence","grammar":"one short grammar note in English, e.g. plural, verb forms or case"}`,{modelTier:'quick'})
+   :await sample.json(`Define the English word "${w}" as it is used in this sentence: "${ctx}". Return only JSON: {"phonetic":"IPA","pos":"part of speech","meaning":"one plain-English sentence, in this context","example":"a short new example sentence","synonyms":["up to 3"],"albanian":"Albanian translation","german":"German translation"}`,{modelTier:'quick'});
+  sb.innerHTML=head+(isDe?`<p class="muted" style="margin:4px 0 0">${esc(r.base||'')} · ${esc(r.pos||'')}</p><p class="serif" style="font-size:19px;margin:12px 0 0">${esc(r.english||'')}</p><dl><dt>Meaning</dt><dd>${esc(r.meaning||'')}</dd><dt>Beispiel</dt><dd lang="de">${esc(r.example||'')}</dd><dt>Grammar</dt><dd>${esc(r.grammar||'')}</dd><dt>Shqip</dt><dd>${esc(r.albanian||'')}</dd></dl>`
+   :`<p class="muted" style="margin:4px 0 0">${esc(r.phonetic||'')} ${esc(r.pos||'')}</p><p class="serif" style="font-size:19px;margin:12px 0 0">${esc(r.meaning||'')}</p><dl><dt>Example</dt><dd>${esc(r.example||'')}</dd><dt>Similar</dt><dd>${esc((r.synonyms||[]).join(', '))}</dd><dt>Shqip</dt><dd>${esc(r.albanian||'')}</dd><dt>Deutsch</dt><dd>${esc(r.german||'')}</dd></dl>`)+hear+link;
+ }catch(e){sb.innerHTML=head+offline+'<p class="muted">Couldn’t look that up right now.</p>'+hear+link}
 }
 document.addEventListener('selectionchange',()=>{
  clearTimeout(lookup.t);lookup.t=setTimeout(()=>{
@@ -732,12 +797,12 @@ document.addEventListener('selectionchange',()=>{
   const zone=host&&host.closest('.readable'),bidEl=host&&host.closest('[data-bid]');
   if(!txt||txt.length<2||txt.length>600||!zone){pk.hidden=true;return}
   const one=/^[\p{L}'’-]{2,32}$/u.test(txt);
-  pk.dataset.w=txt;pk.dataset.ctx=sentence(sel.anchorNode.data||'',sel.anchorOffset);pk.dataset.bid=bidEl?bidEl.dataset.bid:'';
+  pk.dataset.w=txt;pk.dataset.ctx=sentence(sel.anchorNode.data||'',sel.anchorOffset);pk.dataset.bid=bidEl?bidEl.dataset.bid:'';pk.dataset.lang=(host.closest('[lang]')||document.documentElement).getAttribute('lang')||'en';
   $('#pkLk').hidden=!one;$('#pkHl').hidden=!pk.dataset.bid||txt.length<3;
   if($('#pkLk').hidden&&$('#pkHl').hidden){pk.hidden=true;return}
   const r=sel.getRangeAt(0).getBoundingClientRect();pk.style.left=Math.max(8,Math.min(innerWidth-220,r.left))+'px';pk.style.top=Math.max(70,r.top-52)+'px';pk.hidden=false;
  },250)});
-$('#pkLk').onclick=()=>{const p=$('#pick');lookup(p.dataset.w,p.dataset.ctx)};
+$('#pkLk').onclick=()=>{const p=$('#pick');lookup(p.dataset.w,p.dataset.ctx,p.dataset.lang)};
 $('#pkHl').onclick=()=>{const p=$('#pick');addHl(p.dataset.bid,p.dataset.w);p.hidden=true;try{getSelection().removeAllRanges()}catch(e){}};
 
 /* ---------- files & backups ---------- */
@@ -749,7 +814,7 @@ async function saveFile(filename,data){
 }
 async function exportData(){
  const d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const ok=await saveFile(`Essence backup ${stamp}.json`,JSON.stringify({app:'essence',v:1,ts:Date.now(),S,AI,CH}));
+ const ok=await saveFile(`Essence backup ${stamp}.json`,JSON.stringify({app:'essence',v:1,ts:Date.now(),S,AI,CH,TRN}));
  if(ok)toast('Backup saved. Open it in the other app with Import.');
 }
 async function importData(file){
@@ -774,6 +839,7 @@ async function mergeData(d){
  let nb=0,nc=0;
  for(const b of d.AI||[])if(valid(b)&&!AI.some(a=>a.id===b.id)){await storeAI(b);nb++}
  for(const [x,c] of Object.entries(d.CH||{}))if(c&&Array.isArray(c.chapters)&&!CH[x]){await storeCH(x,c);nc++}
+ for(const [x,t] of Object.entries(d.TRN||{}))if(t&&Array.isArray(t.ideas)&&!TRN[x])await storeTR(x,t);
  return [nb,nc];
 }
 
@@ -785,7 +851,7 @@ const cloudLine=m=>{const el=$('#cloudState');if(el)el.textContent=m};
 async function cloudPush(){
  if(!sb||!sbUser||!navigator.onLine)return;
  const now=new Date().toISOString();
- const {error}=await sb.from('essence_state').upsert({user_id:sbUser.id,data:{S,AI,CH},updated_at:now});
+ const {error}=await sb.from('essence_state').upsert({user_id:sbUser.id,data:{S,AI,CH,TRN},updated_at:now});
  if(error){cloudLine('Sync failed: '+error.message);return}
  dirty=false;LS.set('ess-dirty',false);LS.set('ess-lastsync',now);cloudLine('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
@@ -799,7 +865,7 @@ async function cloudPull(){
   if(data.updated_at>last){
    const d=data.data||{};
    if(dirty||!last){mergeData(d);await cloudPush()}
-   else{S=Object.assign(DEF(),d.S||{});AI=Array.isArray(d.AI)?d.AI.filter(valid):[];CH=d.CH||{};LS.set('ess-state',S);LS.set('ess-ai',AI);LS.set('ess-ch',CH);LS.set('ess-lastsync',data.updated_at);cloudLine('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
+   else{S=Object.assign(DEF(),d.S||{});AI=Array.isArray(d.AI)?d.AI.filter(valid):[];CH=d.CH||{};TRN=d.TRN||{};LS.set('ess-state',S);LS.set('ess-ai',AI);LS.set('ess-ch',CH);LS.set('ess-tr',TRN);LS.set('ess-lastsync',data.updated_at);cloudLine('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
    rerender();
   }else if(dirty)await cloudPush();
   else cloudLine('Up to date');
@@ -858,14 +924,17 @@ async function exportEpub(which){
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,a');
- if(lookMode&&!t&&e.target.closest('#reader .readable')){const r=wordAt(e.clientX,e.clientY);if(r)lookup(r.w,r.ctx);return}
+ if(lookMode&&!t&&e.target.closest('#reader .readable')){const r=wordAt(e.clientX,e.clientY);if(r)lookup(r.w,r.ctx,(e.target.closest('[lang]')||document.documentElement).getAttribute('lang'));return}
  if(!t)return;const d=t.dataset;
  if(d.open){location.hash='book-'+d.open}
  else if(d.done){if(S.done[d.done])delete S.done[d.done];else{S.done[d.done]=Date.now();toast('Marked as read')}save();rerender()}
  else if(d.readf){readF=d.readf;renderLibrary()}
- else if(d.tab&&cur){tab=d.tab;$('#tabIdeas').hidden=tab!=='ideas';$('#tabCh').hidden=tab!=='ch';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));if(t.closest('.row'))$('.tabs').scrollIntoView({behavior:'smooth'})}
+ else if(d.tab&&cur&&$('#tabCh')){tab=d.tab;$('#tabIdeas').hidden=tab!=='ideas';$('#tabCh').hidden=tab!=='ch';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));if(t.closest('.row'))$('.tabs').scrollIntoView({behavior:'smooth'})}
  else if(d.chr!==undefined&&cur){const l=S.chr[cur.id]=S.chr[cur.id]||[],i=+d.chr,j=l.indexOf(i);j<0?l.push(i):l.splice(j,1);if(j<0)logAct(1);const c=CH[cur.id];if(c&&l.length===c.chapters.length&&!S.done[cur.id]){S.done[cur.id]=Date.now();toast('All chapters read. Book marked as read')}save();rerender()}
  else if(d.gench){genChapters(d.gench)}
+ else if(d.bv&&cur){BV[cur.id]=d.bv;LS.set('ess-bv',BV);if(A.playing&&A.book&&A.book.id===cur.id)stopAudio();rerender()}
+ else if(d.tr){translateBook(d.tr)}
+ else if(d.sayde){sayWord(d.sayde,'de')}
  else if(d.path){location.hash='path-'+d.path}
  else if(d.delpath){S.paths=(S.paths||[]).filter(x=>x.id!==d.delpath);save();location.hash='today'}
  else if(d.startcards!==undefined){RV={mode:'cards',queue:dueCards(),shown:false,quiz:null};renderReview();scrollTo(0,0)}
@@ -880,8 +949,8 @@ document.addEventListener('click',e=>{
  else if(d.saych!==undefined&&cur){play(cur,+d.saych,[],'ch')}
  else if(d.back!==undefined){history.length>1?history.back():location.hash='library'}
  else if(d.topic){filter=d.topic;renderLibrary()}
- else if(d.play){const b=byId(d.play);b&&play(b,+(d.from||0))}
- else if(d.say!==undefined&&cur){play(cur,+d.say+1)}
+ else if(d.play){const b=byId(d.play);if(b){const L=linesOf(b),f=d.from?L.findIndex(l=>l.id==='i'+(+d.from-1)):0;play(b,Math.max(0,f))}}
+ else if(d.say!==undefined&&cur){const L=linesOf(cur);play(cur,Math.max(0,L.findIndex(l=>l.id==='i'+d.say)))}
  else if(d.playtopic){const l=all().filter(b=>b.topic===d.playtopic);l.length&&play(l[0],0,l.slice(1));toast('Playing '+d.playtopic+': '+l.length+' books')}
  else if(d.save){const i=S.saved.indexOf(d.save);i<0?S.saved.unshift(d.save):S.saved.splice(i,1);save();t.classList.toggle('on',i<0);t.textContent=i<0?'Saved':'Save'}
  else if(d.note){const sec=t.closest('.idea');let ta=sec.querySelector('textarea');if(!ta){sec.insertAdjacentHTML('beforeend',`<textarea class="note" data-nk="${esc(d.note)}" aria-label="Note" placeholder="Your thoughts on this idea"></textarea>`);ta=sec.querySelector('textarea')}ta.focus()}
@@ -891,7 +960,7 @@ document.addEventListener('click',e=>{
  else if(d.del){removeAI(d.del)}
  else if(d.epub){exportEpub(d.epub)}
  else if(d.closesheet!==undefined){$('#sheet').hidden=true}
- else if(d.sayword&&tts){tts.speak(d.sayword,{voice:P.voice||undefined,language:'en'}).catch(()=>{})}
+ else if(d.sayword){sayWord(d.sayword,d.lang||'en')}
 });
 document.addEventListener('input',e=>{
  const t=e.target;
@@ -907,6 +976,7 @@ $('#settings').onclick=e=>{if(e.target.id==='settings')$('#settings').hidden=tru
 $('#expData').onclick=exportData;$('#impFile').onchange=e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''};
 if(STANDALONE){$('#cloudField').hidden=false;initCloud();document.querySelector('.nav a[data-v="ask"]').hidden=true;$('#installRow').innerHTML='<span class="muted" style="font-size:15px">iPhone: open in Safari, tap Share, then “Add to Home Screen”. Mac: in Safari choose File, then “Add to Dock”. Works offline after the first visit.</span>';$('#installRow').nextElementSibling.hidden=true}
 $('#setGoal').value=String(S.goal||5);$('#setGoal').onchange=e=>{S.goal=+e.target.value;save();if(!$('#v-today').hidden)renderStreak()};
+$('#setLang').value=P.lang;$('#setLang').onchange=e=>{P.lang=e.target.value;LS.set('ess-prefs',P);rerender()};
 $('#setVoice').value=P.voice;$('#setSize').value=P.size;document.documentElement.style.setProperty('--rs',P.size+'px');
 $('#setVoice').onchange=e=>{P.voice=e.target.value;LS.set('ess-prefs',P)};
 $('#setSize').oninput=e=>{P.size=+e.target.value;LS.set('ess-prefs',P);document.documentElement.style.setProperty('--rs',P.size+'px')};
