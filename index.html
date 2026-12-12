@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Essence">
+<title>Essence</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121212">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<script>window.ESSENCE_STANDALONE=true</script>
+<script src="supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, private, unhurried — a reading room, not a feed.
+   IDEA: a shelf of index cards, each the distilled kernel of one book.
+   PICTURE: every book gets its own generated abstract cover in its topic colour.
+   COLOUR/TYPE: white paper, black ink, highlighter yellow for what is being read aloud; Hanken Grotesk UI, Newsreader for reading.
+   LAYOUT: one column for reading, a calm grid for browsing, tabs at the bottom on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121211);--ink:light-dark(#121212,#ecebe6);--mute:light-dark(#6d6c67,#9b9a94);--line:light-dark(#e8e7e2,#2b2b29);--soft:light-dark(#f4f4f1,#1c1c1b);--hl:light-dark(#fff2a0,#4d4300);--rs:19px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;font-weight:500;font-size:15px;white-space:nowrap}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.on{background:var(--hl);border-color:transparent}
+.muted{color:var(--mute)}
+.serif{font-family:Newsreader,Georgia,serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:max(env(safe-area-inset-top),10px) max(4vw,16px) 10px;display:flex;align-items:center;gap:16px}
+.logo{font-family:Newsreader,serif;font-size:24px;font-weight:500;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.logo i{width:10px;height:10px;border-radius:50%;background:#f5c400;display:inline-block}
+.nav{display:flex;gap:4px;margin-inline:auto}
+.nav a{padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:500;font-size:15px}
+.nav a[aria-current]{color:var(--ink);background:var(--soft)}
+.icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line)}
+.icon svg{width:20px;height:20px}
+@media(max-width:700px){
+ .top{backdrop-filter:none;background:var(--bg)}
+ .nav{position:fixed;inset:auto 0 0 0;z-index:30;margin:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+ .nav a{flex:1;text-align:center;padding:10px 4px;font-size:14px}
+ .top .spacer{flex:1}
+}
+</style>
+<header class="top">
+ <div class="logo"><i></i>Essence</div>
+ <nav class="nav" aria-label="Sections">
+  <a href="#today" data-v="today">Today</a>
+  <a href="#library" data-v="library">Library</a>
+  <a href="#review" data-v="review">Review</a>
+  <a href="#saved" data-v="saved">Saved</a>
+  <a href="#ask" data-v="ask">Ask AI</a>
+ </nav>
+ <span class="spacer"></span>
+ <button class="icon" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4m-8.6 8.6-1.4 1.4"/></svg></button>
+</header>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.art{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:var(--soft)}
+.art svg{display:block;width:100%;height:100%}
+button.art{display:block;width:100%}
+.kick{font-size:14px;color:var(--mute);margin:0 0 10px}
+.hero h1{font-family:Newsreader,serif;font-weight:500;font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin:0 0 16px;text-wrap:balance}
+.hero p.body{font-family:Newsreader,serif;font-size:clamp(18px,1.6vw,21px);line-height:1.5;margin:0 0 22px;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h2.sec{font-size:20px;font-weight:600;margin:48px 0 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2.sec small{font-weight:400;font-size:14px;color:var(--mute)}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.strip{align-items:flex-start}.strip>*{flex:0 0 min(240px,70vw);scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 20px;align-items:start}
+.cvw{container-type:inline-size;width:100%}
+.cv{position:relative;aspect-ratio:2/3;border-radius:4px 10px 10px 4px;overflow:hidden;background:var(--c2);color:#141414;display:flex;flex-direction:column;padding:10cqw 9cqw 9cqw;text-align:left;box-shadow:inset 5cqw 0 0 -3.6cqw rgb(0 0 0/.18),0 1px 2px rgb(0 0 0/.1),0 10px 22px -12px rgb(0 0 0/.45)}
+.cv svg{position:absolute;inset:0;width:100%;height:100%}
+.cv b,.cv i,.cv small{position:relative}
+.cv b{font-size:12.5cqw;line-height:1.02;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word}
+.cv.long b{font-size:10cqw}.cv.xl b{font-size:8.6cqw}
+.cv small{font-size:5.4cqw;opacity:.75;margin-top:3cqw}
+.cv i{font-style:normal;font-size:6.4cqw;font-weight:600;margin-top:auto}
+.cv.s0{background:var(--c1);color:var(--on)}
+.cv.s1 b{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:14cqw}.cv.s1.long b{font-size:11cqw}.cv.s1.xl b{font-size:9.4cqw}
+.cv.s2{background:#171716;color:#fff}.cv.s2 i{color:var(--c2)}
+.cvb{display:block;width:100%}
+.bk{position:relative}
+.bk .meta{display:block;margin-top:10px;font-size:14px;color:var(--mute);line-height:1.35}
+.bk .meta b{color:var(--ink);font-weight:600;display:block}
+.bk .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.bk .foot .meta{margin:0}
+.rd{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute)}
+.rd svg{width:18px;height:18px}
+.rd.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.done-tag{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:600}
+a.btn{color:inherit;text-decoration:none}
+.bk{text-align:left;display:block;width:100%}
+.cvb{transition:transform .2s}.cvb:hover{transform:translateY(-3px)}
+.bk .bar{height:3px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+.bk .bar i{display:block;height:100%;background:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:9px;height:9px;border-radius:50%}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 16px;background:var(--soft);font-size:16px;margin-bottom:14px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:16px;color:var(--mute)}
+.listen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.listen button{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-radius:14px;background:var(--soft);font-weight:500;text-align:left}
+.listen button i{width:12px;height:12px;border-radius:50%;flex:none}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.hero>.cvb{width:62%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}}
+</style>
+<style>
+.streak{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;padding:18px 22px;border:1px solid var(--line);border-radius:18px;margin-bottom:clamp(24px,4vw,40px)}
+.ring{width:64px;height:64px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px}
+.streak .big{font-size:28px;font-weight:600;line-height:1}
+.streak .lbl{font-size:14px;color:var(--mute)}
+.week{display:flex;gap:8px;margin-left:auto}
+.week span{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.week i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:block}
+.week i.p{background:linear-gradient(90deg,#f5c400 50%,transparent 50%);border-color:#f5c400}
+.week i.f{background:#f5c400;border-color:#f5c400}
+@media(max-width:600px){.week{margin-left:0;width:100%;justify-content:space-between}}
+.ins-strip>*{flex:0 0 min(320px,82vw)}
+.ins{border-radius:20px;padding:22px;min-height:380px;display:flex;flex-direction:column;background:var(--c2);color:#141414}
+.ins .k{font-size:13px;opacity:.75;margin:0}
+.ins h3{font-size:22px;line-height:1.2;margin:10px 0 10px}
+.ins p.readable{font-family:Newsreader,serif;font-size:17px;line-height:1.5;margin:0 0 16px}
+.ins .row{margin-top:auto}
+.ins .btn{border-color:rgb(0 0 0/.18);min-height:40px;font-size:14px;padding:0 14px}
+.ins .num{font-size:13px;opacity:.6}
+.paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.path{display:flex;flex-direction:column;gap:10px;text-align:left;padding:18px;border-radius:18px;border:1px solid var(--line);min-height:170px}
+.path b{font-size:18px;line-height:1.25}
+.path p{margin:0;font-size:14px;color:var(--mute)}
+.path .covers{display:flex;margin-top:auto}
+.path .covers>div{width:38px;margin-right:-10px}
+.path .covers .cv{box-shadow:0 2px 6px rgb(0 0 0/.25)}
+.path.new{border-style:dashed;justify-content:center;align-items:flex-start}
+.pathform{display:none;margin-top:6px}
+.prow{display:grid;grid-template-columns:28px 64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.prow .n{font-weight:600;color:var(--mute)}
+.prow p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.prow{grid-template-columns:22px 48px minmax(0,1fr)}.prow>.act{grid-column:3}}
+.rv{max-width:620px;margin:0 auto}
+.flash{border:1px solid var(--line);border-radius:22px;padding:28px;min-height:300px;display:flex;flex-direction:column}
+.flash h2{font-size:26px;line-height:1.2;margin:8px 0 14px}
+.flash .ans{font-family:Newsreader,serif;font-size:var(--rs);line-height:1.6}
+.flash .row{margin-top:auto;padding-top:20px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts button{min-height:52px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;text-align:left;font-weight:500}
+.opts button.ok{background:#d6f5dc;border-color:#2b8a3e;color:#141414}
+.opts button.bad{background:#ffe0e0;border-color:#c92a2a;color:#141414}
+.hlq{border-left:3px solid #f5c400;padding:4px 0 4px 14px;margin:12px 0;font-family:Newsreader,serif;font-size:18px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.hlq button{color:var(--mute);font-size:20px;width:36px;height:36px;flex:none}
+.pickbar{position:fixed;z-index:35;display:flex;gap:2px;background:var(--ink);border-radius:999px;padding:3px;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.pickbar button{color:var(--bg);min-height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500}
+.pickbar button:hover{background:rgb(255 255 255/.12)}
+</style>
+<main id="main">
+ <section class="wrap" id="v-today">
+  <div id="streak"></div>
+  <div class="hero" id="todayHero"><div class="art"></div><div><p class="kick">Idea of the day</p><h1>Opening the library…</h1></div></div>
+  <h2 class="sec">Today's insights <small>swipe through ideas from across your library</small></h2>
+  <div class="strip ins-strip" id="insights"></div>
+  <div id="contWrap"></div>
+  <h2 class="sec">Learning paths <small>books in a good order, toward one goal</small></h2>
+  <div class="paths" id="paths"></div>
+  <h2 class="sec">Listen like an audiobook <small>each topic plays book after book</small></h2>
+  <div class="listen" id="topicPlay"></div>
+  <h2 class="sec">New on your shelf</h2>
+  <div class="strip" id="fresh"></div>
+ </section>
+
+ <section class="wrap" id="v-library" hidden>
+  <input class="search" id="q" type="search" placeholder="Search titles, authors and ideas" aria-label="Search the library">
+  <div class="chips" id="chips"></div>
+  <div class="row" id="libHead" style="margin:10px 0 18px"></div>
+  <div class="grid" id="libGrid"></div>
+ </section>
+
+ <section class="wrap" id="v-saved" hidden>
+  <h2 class="sec" style="margin-top:0">Saved books</h2>
+  <div class="grid" id="savedGrid"></div>
+  <div id="notesList" style="margin-top:48px"></div>
+ </section>
+
+<style>
+.ask{max-width:760px}
+.ask h1{font-family:Newsreader,serif;font-weight:500;font-size:clamp(30px,4vw,44px);line-height:1.08;margin:0 0 10px}
+.askbox{display:flex;gap:10px;margin:22px 0 8px}
+.askbox input{flex:1;min-height:52px;border:1px solid var(--line);border-radius:14px;padding:0 16px;font-size:16px;background:var(--soft)}
+.status{min-height:24px;font-size:14px;color:var(--mute)}
+.sug{display:grid;gap:10px;margin-top:14px}
+.sug div{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.sug p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.ailist{display:grid;gap:8px}
+.ailist div{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.askbox{flex-direction:column}}
+</style>
+ <section class="wrap ask" id="v-ask" hidden>
+  <h1>Any book, distilled.</h1>
+  <p class="muted" style="margin:0;max-width:60ch">Name a book and the AI writes its core ideas in plain words, the kernel and not the whole book, then adds it to your library so it syncs and plays like the rest.</p>
+  <form class="askbox" id="askForm">
+   <input id="askIn" placeholder="e.g. Thinking, Fast and Slow" aria-label="Book title" autocomplete="off">
+   <button class="btn dark" type="submit">Get the essence</button>
+  </form>
+  <div class="status" id="askStatus"></div>
+  <h2 class="sec">Find new books for a topic</h2>
+  <div class="chips" id="sugChips"></div>
+  <div class="sug" id="sugList"></div>
+  <h2 class="sec">Added by AI</h2>
+  <div class="ailist" id="aiList"></div>
+ </section>
+
+<style>
+.reader{max-width:760px;margin:0 auto;padding:clamp(14px,3vw,36px) max(4vw,16px)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mute);font-weight:500}
+.rhead{display:grid;grid-template-columns:170px minmax(0,1fr);gap:28px;align-items:end;margin:10px 0 24px}
+@media(max-width:600px){.rhead{grid-template-columns:120px minmax(0,1fr);gap:16px}.rhead h1{font-size:28px}}
+.tabs{display:flex;gap:6px;margin:22px 0 4px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:46px;padding:0 6px;margin-right:16px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.chk{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px;border:1px solid var(--line);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.chk.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.idea.read h2{color:var(--mute)}
+.chnote{font-size:14px;color:var(--mute);margin:14px 0 0}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:10px 0 0}.prog i{display:block;height:100%;background:var(--ink)}
+.reader h1{font-family:Newsreader,serif;font-weight:500;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.reader .by{color:var(--mute);margin:0 0 16px}
+.reader .hook{font-family:Newsreader,serif;font-style:italic;font-size:calc(var(--rs) + 2px);line-height:1.45;margin:0 0 22px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.idea{padding:28px 0;border-bottom:1px solid var(--line);scroll-margin-top:80px}
+.idea .n{font-size:14px;color:var(--mute);font-weight:500}
+.idea h2{font-size:22px;line-height:1.25;font-weight:600;margin:4px 0 10px}
+.idea p{font-family:Newsreader,serif;font-size:var(--rs);line-height:1.6;margin:0;max-width:65ch}
+.idea.now{background:linear-gradient(var(--hl),var(--hl)) 0 0/100% 100% no-repeat;margin-inline:-14px;padding-inline:14px;border-radius:12px}
+.mini{display:flex;gap:6px;margin-top:12px}
+.mini button{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--mute);border:1px solid var(--line)}
+.mini button.has{color:var(--ink);border-color:var(--ink)}
+textarea.note{width:100%;min-height:96px;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft);font-size:16px;line-height:1.5;resize:vertical}
+.try{margin:28px 0;padding:22px;border-radius:16px;background:var(--soft)}
+.try b{display:block;font-size:14px;margin-bottom:6px}
+.try p{margin:0;font-family:Newsreader,serif;font-size:var(--rs)}
+.chat{margin:8px 0 26px}
+.chat .askbox{margin:10px 0}
+.answer{white-space:pre-wrap;font-family:Newsreader,serif;font-size:var(--rs);line-height:1.55}
+.lookmode .readable{cursor:help}
+.badge{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute);margin-left:8px;vertical-align:middle}
+</style>
+ <section class="wrap rv" id="v-review" hidden></section>
+ <section class="wrap" id="v-path" hidden style="max-width:860px"></section>
+ <section id="v-book" hidden><article class="reader" id="reader"></article></section>
+</main>
+
+<style>
+.player{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:25;width:min(720px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+.player .pp{width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;flex:none}
+.player .pp svg{width:18px;height:18px}
+.player .t{flex:1;overflow:hidden}
+.player .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .t span{display:block;font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player select{background:transparent;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:10px;min-height:36px;padding:0 6px;font-size:14px;color:inherit}
+.player select option{color:#111}
+.player .x{width:40px;height:40px;display:grid;place-items:center;flex:none;font-size:22px}
+@media(max-width:700px){.player{bottom:calc(74px + env(safe-area-inset-bottom))}}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:40;display:flex;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.sheet>div{width:min(560px,100%);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgb(0 0 0/.22);max-height:70vh;overflow:auto}
+.sheet h3{font-family:Newsreader,serif;font-weight:500;font-size:30px;margin:0;line-height:1.1}
+.sheet dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 12px;margin:14px 0 0;font-size:15px}
+.sheet dt{color:var(--mute)}.sheet dd{margin:0}
+.pick{position:fixed;z-index:35;background:var(--ink);color:var(--bg);border-radius:999px;min-height:40px;padding:0 16px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.modal{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.35);display:grid;place-items:center;padding:16px}
+.modal>div{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--bg);border-radius:22px;padding:24px}
+.modal h3{margin:0 0 4px;font-size:22px}
+.field{display:grid;gap:6px;margin:18px 0}
+.field label{font-weight:600;font-size:15px}
+.field select,.field input[type=range]{min-height:44px;width:100%}
+.field select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--soft)}
+.howto{font-size:15px;color:var(--mute);margin:6px 0 0;padding-left:20px}
+.howto li{margin:4px 0}
+.toast{position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;max-width:calc(100% - 24px)}
+</style>
+<div class="player" id="player" hidden>
+ <button class="pp" id="ppBtn" aria-label="Pause"></button>
+ <div class="t"><b id="plTitle"></b><span id="plLine"></span></div>
+ <select id="plRate" aria-label="Speed"><option value=".8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.4">1.4×</option></select>
+ <button class="x" id="plStop" aria-label="Stop">×</button>
+</div>
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-label="Word lookup" id="sheetBody"></div></div>
+<div class="pickbar" id="pick" hidden><button id="pkHl">Highlight</button><button id="pkLk">Look up</button></div>
+<div class="modal" id="settings" hidden><div role="dialog" aria-labelledby="setT">
+ <div class="row" style="justify-content:space-between"><h3 id="setT">Settings</h3><button class="icon" id="closeSettings" aria-label="Close">×</button></div>
+ <p class="muted" id="syncLine" style="margin:0;font-size:14px">Checking sync…</p>
+ <div class="field"><label for="setGoal">Daily goal</label><select id="setGoal"><option value="3">3 ideas a day</option><option value="5">5 ideas a day</option><option value="10">10 ideas a day</option><option value="15">15 ideas a day</option></select></div>
+ <div class="field"><label for="setVoice">Reading voice</label><select id="setVoice"><option value="">Default voice</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></div>
+ <div class="field"><label for="setSize">Reading text size</label><input type="range" id="setSize" min="16" max="24" step="1"></div>
+ <div class="field"><label>Kobo e-reader</label>
+  <div class="row"><button class="btn" data-epub="saved">Export saved books (EPUB)</button><button class="btn" data-epub="all">Export whole library (EPUB)</button></div>
+  <ol class="howto"><li>Connect the Kobo to your Mac with the USB cable.</li><li>Copy the .epub file onto the Kobo drive (KOReader: into your books folder).</li><li>Eject. It shows up as a book with a contents page by topic, including your notes.</li></ol>
+ </div>
+ <div class="field" id="cloudField" hidden><label>Sync across devices</label><div id="cloudBox"></div></div>
+ <div class="field"><label>Your data</label>
+  <div class="row"><button class="btn" id="expData">Export backup</button><label class="btn" for="impFile" style="cursor:pointer">Import backup</label><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+  <p class="howto" style="padding:0" id="dataHelp">Saves your progress, notes, highlights, AI books and chapter summaries in one file. Import it into the offline app, or keep it as a safety copy.</p>
+ </div>
+ <div class="field"><label>Install</label>
+  <div class="row" id="installRow"><span class="muted" style="font-size:15px">On your Mac: open this page in the Claude desktop app and choose “Install as app”.</span></div>
+  <ol class="howto"><li>iPhone: open this page in Safari, tap Share, then “Add to Home Screen”.</li><li>Your saves, notes and AI books sync between devices when you're signed in to Claude.</li></ol>
+ </div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cu=n=>(window.claude&&typeof claude.use==='function')?claude.use(n).catch(()=>null):Promise.resolve(null);
+const TOPICS=[["AI","#3d5afe","#dfe4ff"],["Meditation","#2f7d6d","#d3ece5"],["Corporate culture","#d9480f","#ffe0cc"],["Motivation & Inspiration","#e0a800","#fff2c2"],["Personal development","#7048e8","#e7dfff"],["Strategy & Power","#1a1a1a","#f1c7c7"],["Money","#2b8a3e","#d6f5dc"],["Travel","#1c7ed6","#d4ebff"],["History","#9c6644","#efe3d8"],["Politics","#c2255c","#ffdeeb"],["Sports","#f76707","#ffe6cf"],["Customer experience","#0b7285","#c5f6fa"],["Sales","#862e9c","#f3d9fa"],["Psychology","#5c940d","#e9fac8"]];
+const TC=Object.fromEntries(TOPICS.map(t=>[t[0],t]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let LIB=[],AI=LS.get('ess-ai',[]),DEF=()=>({saved:[],notes:{},bnotes:{},prog:{},done:{},chr:{},days:{},hl:[],rev:{},quiz:{},paths:[],newd:{},goal:5}),S=Object.assign(DEF(),LS.get('ess-state',{})),CH=LS.get('ess-ch',{});
+let P=Object.assign({voice:'',rate:1,size:19},LS.get('ess-prefs',{}));
+let filter='All',query='',lookMode=false,cur=null,sample=null,tts=null,db=null,uid=null,stRef=null;
+const all=()=>LIB.concat(AI.filter(a=>!LIB.some(b=>b.id===a.id)));
+const byId=id=>all().find(b=>b.id===id);
+const slug=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/[\s_]+/g,'-').replace(/-+/g,'-').slice(0,60)||'book';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)};
+
+/* ---------- book covers ---------- */
+function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const lum=hex=>{const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function motif(k,r,a,b){
+ let g='';
+ if(k===0){const x=40+r()*120;g=`<circle cx="${x}" cy="${190+r()*30}" r="${44+r()*26}" fill="${b}" opacity=".9"/><line x1="0" x2="200" y1="${232+r()*10}" y2="${232+r()*10}" stroke="${a}" stroke-width="1.4" opacity=".55"/>`}
+ else if(k===1){for(let i=6;i>0;i--)g+=`<circle cx="${170}" cy="${300}" r="${i*22}" fill="none" stroke="${b}" stroke-width="${i%2?7:2}" opacity="${.3+i*.1}"/>`}
+ else if(k===2){const fx=Math.floor(r()*6),fy=Math.floor(r()*3);for(let i=0;i<6;i++)for(let j=0;j<3;j++)g+=(i===fx&&j===fy)?`<circle cx="${22+i*31}" cy="${168+j*30}" r="13" fill="${b}"/>`:`<circle cx="${22+i*31}" cy="${168+j*30}" r="2.4" fill="${a}" opacity=".5"/>`}
+ else{for(let i=0;i<5;i++)g+=`<rect x="${-40+i*52+r()*12}" y="120" width="${14+r()*18}" height="300" fill="${b}" opacity="${.3+r()*.6}" transform="rotate(24 100 220)"/>`}
+ return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><svg x="0" y="112" width="200" height="132" viewBox="0 112 200 132">${g}</svg></svg>`;
+}
+function cover(b){
+ const [,c1,c2]=TC[b.topic]||TC['Personal development'],r=rng(b.id),s=Math.floor(r()*3),k=Math.floor(r()*4);
+ const on=lum(c1)>.6?'#141414':'#ffffff',len=b.t.length,cls=len>34?' xl':len>18?' long':'';
+ const ink=s===0?on:s===1?'#141414':'#ffffff',acc=s===0?c2:s===1?c1:c1;
+ return `<div class="cvw"><div class="cv s${s}${cls}" style="--c1:${c1};--c2:${c2};--on:${on}">${motif(k,r,ink,acc)}<b>${esc(b.t)}</b><small>${esc(b.topic)}</small><i>${esc(b.a)}</i></div></div>`;
+}
+const pct=b=>{const p=S.prog[b.id];return p==null?0:Math.round((p+1)/b.ideas.length*100)};
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function status(b){
+ if(S.done[b.id])return `<span class="done-tag">${CHECK.replace('<svg','<svg width="14" height="14"')} Read</span>`;
+ const c=CH[b.id],cr=(S.chr[b.id]||[]).length;
+ if(c&&cr)return `${cr} of ${c.chapters.length} chapters read`;
+ if(S.prog[b.id]!=null)return `${pct(b)}% of key ideas`;
+ return `${b.ideas.length} key ideas`;
+}
+const card=b=>`<div class="bk"><button class="cvb" data-open="${esc(b.id)}" aria-label="${esc(b.t)} by ${esc(b.a)}">${cover(b)}</button><div class="foot"><span class="meta">${status(b)}</span><button class="rd${S.done[b.id]?' on':''}" data-done="${esc(b.id)}" aria-label="${S.done[b.id]?'Marked as read':'Mark as read'}" title="${S.done[b.id]?'Read':'Mark as read'}">${CHECK}</button></div></div>`;
+
+/* ---------- views ---------- */
+function localDay(){const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)}
+function renderToday(){
+ if(!LIB.length)return;
+ const d=localDay(),pool=LIB.filter(b=>!S.done[b.id]),src=pool.length?pool:LIB,b=src[(d*7)%src.length],i=d%b.ideas.length,[h,t]=b.ideas[i];
+ renderStreak();renderInsights();renderPaths();
+ $('#todayHero').dataset.bid=b.id;
+ $('#todayHero').innerHTML=`<button class="cvb" data-open="${esc(b.id)}" aria-label="Open ${esc(b.t)}">${cover(b)}</button><div><p class="kick">Idea of the day · ${esc(b.t)}, ${esc(b.a)}</p><h1>${esc(h)}</h1><p class="body readable">${esc(t)}</p><div class="row"><button class="btn dark" data-play="${esc(b.id)}" data-from="${i+1}">Listen</button><button class="btn" data-open="${esc(b.id)}">Open the book</button></div></div>`;
+ const cont=all().filter(x=>!S.done[x.id]&&(S.prog[x.id]!=null||(S.chr[x.id]||[]).length));
+ const nDone=Object.keys(S.done).filter(byId).length;
+ $('#contWrap').innerHTML=(cont.length?`<h2 class="sec">Continue reading</h2><div class="strip">${cont.map(card).join('')}</div>`:'')+`<h2 class="sec">Your reading <small>${nDone} of ${all().length} books read</small></h2><div class="prog" style="max-width:520px"><i style="width:${all().length?nDone/all().length*100:0}%"></i></div>`;
+ $('#topicPlay').innerHTML=TOPICS.map(([n,c])=>`<button data-playtopic="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('');
+ $('#fresh').innerHTML=all().filter(b=>!S.done[b.id]).sort((a,b)=>(b.added||0)-(a.added||0)||((rng(a.id+d)()-rng(b.id+d)()))).slice(0,10).map(card).join('');
+}
+let readF='all';
+function renderLibrary(){
+ $('#chips').innerHTML=['All',...TOPICS.map(t=>t[0])].map(n=>`<button class="chip" data-topic="${esc(n)}" aria-pressed="${n===filter}">${n==='All'?'':`<i style="background:${TC[n][1]}"></i>`}${esc(n)}</button>`).join('');
+ const q=query.toLowerCase();
+ const base=all().filter(b=>(filter==='All'||b.topic===filter)&&(!q||[b.t,b.a,b.topic,b.hook,...b.ideas.flat()].join(' ').toLowerCase().includes(q)));
+ const list=base.filter(b=>readF==='all'||(readF==='read')===!!S.done[b.id]);
+ const nr=base.filter(b=>S.done[b.id]).length;
+ $('#libHead').innerHTML=`<div class="chips" style="padding:0"><button class="chip" data-readf="all" aria-pressed="${readF==='all'}">All ${base.length}</button><button class="chip" data-readf="unread" aria-pressed="${readF==='unread'}">To read ${base.length-nr}</button><button class="chip" data-readf="read" aria-pressed="${readF==='read'}">Read ${nr}</button></div>${filter!=='All'?`<button class="btn" data-playtopic="${esc(filter)}">Listen to all of ${esc(filter)}</button>`:''}${STANDALONE?'':'<a class="btn" href="#ask">Add any book with AI</a>'}<span class="muted" style="font-size:14px">Tap the tick under a cover to mark a book as read.</span>`;
+ $('#libGrid').innerHTML=list.length?list.map(card).join(''):`<div class="empty" style="grid-column:1/-1">${q?`Nothing matches “${esc(query)}”. Try Ask AI to add it.`:readF==='read'?'No books marked as read here yet. Tap the tick under any cover.':'You have read everything here.'}</div>`;
+}
+function renderSaved(){
+ const sv=S.saved.map(byId).filter(Boolean),rd=all().filter(b=>S.done[b.id]).sort((a,b)=>S.done[b.id]-S.done[a.id]);
+ $('#savedGrid').innerHTML=sv.length?sv.map(card).join(''):`<div class="empty" style="grid-column:1/-1">Tap “Save” on any book and it appears here, ready to export to your Kobo.</div>`;
+ const rows=[];
+ for(const [k,v] of Object.entries(S.bnotes))if(v&&byId(k))rows.push([k,'Book notes',v]);
+ for(const [k,v] of Object.entries(S.notes)){const [id,ix]=k.split(':'),b=byId(id);if(!v||!b)continue;if(ix[0]==='c'){const c=CH[id]?.chapters[+ix.slice(1)];c&&rows.push([id,c.title,v])}else if(b.ideas[ix])rows.push([id,b.ideas[ix][0],v])}
+ const hlx=S.hl.filter(x=>byId(x.b));
+ $('#notesList').innerHTML=(hlx.length?`<h2 class="sec" style="margin-top:0">Highlights <small>${hlx.length}</small></h2>${hlx.map(x=>`<div><button class="bk" data-open="${esc(x.b)}" style="text-align:left;font-size:14px;color:var(--mute);margin-top:12px">${esc(byId(x.b).t)}</button>${hlHTML([x])}</div>`).join('')}<div style="height:40px"></div>`:'')+(rd.length?`<h2 class="sec" style="margin-top:0">Books you've read <small>${rd.length}</small></h2><div class="grid" style="margin-bottom:40px">${rd.map(card).join('')}</div>`:'')+`<h2 class="sec"${rd.length?'':' style="margin-top:0"'}>Your notes</h2>`+(rows.length?rows.map(([id,h,v])=>`<button class="bk" data-open="${esc(id)}" style="display:block;width:100%;text-align:left;padding:16px 0;border-bottom:1px solid var(--line)"><span class="muted" style="font-size:14px">${esc(byId(id).t)} · ${esc(h)}</span><span class="serif" style="display:block;font-size:18px;white-space:pre-wrap">${esc(v)}</span></button>`).join(''):`<div class="empty">Notes you write on any idea or chapter collect here.</div>`);
+}
+function renderAsk(){
+ $('#sugChips').innerHTML=TOPICS.map(([n,c])=>`<button class="chip" data-sug="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('');
+ $('#aiList').innerHTML=AI.length?AI.map(b=>`<div><button class="bk" data-open="${esc(b.id)}" style="text-align:left"><b>${esc(b.t)}</b><span class="muted" style="display:block;font-size:14px">${esc(b.a)} · ${esc(b.topic)}</span></button><button class="btn" data-del="${esc(b.id)}">Remove</button></div>`).join(''):`<p class="muted">Books you add with AI appear here and in the library.</p>`;
+ if(!sample)$('#askStatus').textContent='The AI features switch on when this page is open in Claude and you are signed in.';
+}
+let tab='ideas',chBusy={};
+function noteUI(k){const n=S.notes[k];return `<button data-note="${esc(k)}" class="${n?'has':''}">${n?'Your note':'Add note'}</button>`}
+function noteBox(k){const n=S.notes[k];return n?`<textarea class="note" data-nk="${esc(k)}" aria-label="Note">${esc(n)}</textarea>`:''}
+function chaptersHTML(b){
+ const c=CH[b.id];
+ if(chBusy[b.id])return `<div class="empty" style="margin-top:24px">Writing the chapter-by-chapter summary… this can take up to a minute.</div>`;
+ if(!c)return `<div class="empty" style="margin-top:24px"><p style="margin:0 0 14px;color:var(--ink)">Get a summary of every chapter of ${esc(b.t)}, in plain words. It's written once by the AI, then saved and synced.</p>${sample?`<button class="btn dark" data-gench="${esc(b.id)}">Write chapter summaries</button>`:(STANDALONE?'<p style="margin:0">Chapter summaries are written in the Claude version of Essence. Export a backup there and import it here to read them offline.</p>':'<p style="margin:0">This needs the AI, available when the page is open in Claude.</p>')}<p class="status" id="chStatus" style="margin:10px 0 0"></p></div>`;
+ const rd=S.chr[b.id]||[];
+ return `<p class="chnote">${c.chapters.length} ${c.unit||'chapters'} · ${rd.length} read${c.exact===false?' · titles are descriptive and may differ from your edition':''} · written by AI</p><div class="prog"><i style="width:${rd.length/c.chapters.length*100}%"></i></div>
+ <div class="row" style="margin:16px 0 4px"><button class="btn dark" data-playch="${esc(b.id)}">Listen to all chapters</button></div>
+ ${c.chapters.map((x,i)=>{const k=b.id+':c'+i,on=rd.includes(i);return `<section class="idea${on?' read':''}" id="ch-${i}"><span class="n">${esc(x.label||('Chapter '+(i+1)))}</span><h2 class="readable">${esc(x.title)}</h2><p class="readable">${esc(x.summary).replace(/\n+/g,'</p><p class="readable" style="margin-top:12px">')}</p><div class="mini"><button class="chk${on?' on':''}" data-chr="${i}">${on?'Read':'Mark read'}</button><button data-saych="${i}">Listen from here</button>${noteUI(k)}</div>${noteBox(k)}</section>`}).join('')}
+ <p class="chnote" style="margin:20px 0"><button class="btn" data-gench="${esc(b.id)}">Rewrite chapter summaries</button></p>`;
+}
+function renderBook(b){
+ if(!cur||cur.id!==b.id)tab='ideas';
+ cur=b;const sv=S.saved.includes(b.id),dn=!!S.done[b.id];
+ const mins=Math.max(2,Math.round(b.ideas.flat().join(' ').split(' ').length/200));
+ $('#reader').className='reader'+(lookMode?' lookmode':'');$('#reader').dataset.bid=b.id;
+ $('#reader').innerHTML=`<button class="back" data-back>← Back</button>
+ <div class="rhead"><div>${cover(b)}</div><div><p class="kick">${esc(b.topic)}${b.ai?'<span class="badge">added with AI</span>':''}</p><h1>${esc(b.t)}</h1><p class="by">${esc(b.a)}${b.y?` · ${b.y<0?Math.abs(b.y)+' BC':b.y}`:''} · ${mins} min of key ideas</p></div></div>
+ <p class="hook readable">${esc(b.hook)}</p>
+ <div class="tools"><button class="btn dark" data-play="${esc(b.id)}">Listen</button><button class="btn${sv?' on':''}" data-save="${esc(b.id)}">${sv?'Saved':'Save'}</button><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'Mark as read'}</button><button class="btn${lookMode?' on':''}" data-look aria-pressed="${lookMode}">Look up words</button></div>
+ <div class="tabs" role="tablist"><button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">Key ideas</button><button role="tab" data-tab="ch" aria-selected="${tab==='ch'}">Chapter by chapter</button></div>
+ <div id="tabIdeas" ${tab==='ideas'?'':'hidden'}>
+ ${b.ideas.map(([h,t],i)=>{const k=b.id+':'+i;return `<section class="idea" id="idea-${i}" data-i="${i}"><span class="n">${i+1} of ${b.ideas.length}</span><h2 class="readable">${esc(h)}</h2><p class="readable">${esc(t)}</p><div class="mini"><button data-say="${i}">Listen from here</button>${noteUI(k)}</div>${noteBox(k)}</section>`}).join('')}
+ <div class="try"><b>Try this</b><p class="readable">${esc(b.act)}</p></div>
+ <div class="row" style="margin:-8px 0 26px"><button class="btn${dn?' on':''}" data-done="${esc(b.id)}">${dn?'Read ✓':'I finished this book'}</button><button class="btn" data-tab="ch">Go to chapter by chapter</button></div>
+ </div>
+ <div id="tabCh" ${tab==='ch'?'':'hidden'}>${chaptersHTML(b)}</div>
+ <div class="chat"><h2 class="sec" style="margin:10px 0 0">Ask about this book</h2><form class="askbox" data-chat><input placeholder="e.g. How do I apply this at work?" aria-label="Question about this book" autocomplete="off"><button class="btn dark" type="submit">Ask</button></form><div class="answer" id="answer"></div></div>
+ <div id="bookHl"></div>
+ <h2 class="sec" style="margin-top:10px">My notes on this book</h2><textarea class="note" data-bn="${esc(b.id)}" placeholder="Thoughts, quotes from your own reading, how you'll use it…" aria-label="Book notes">${esc(S.bnotes[b.id]||'')}</textarea>`;
+ if(!sample)$('#reader .chat').hidden=true;
+ renderHlInBook();watchProgress(b);
+}
+let io=null;
+function watchProgress(b){
+ io&&io.disconnect();
+ io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const i=+e.target.dataset.i;if((S.prog[b.id]??-1)<i){S.prog[b.id]=i;logAct(1)}}},{threshold:.6});
+ document.querySelectorAll('#tabIdeas .idea').forEach(el=>io.observe(el));
+}
+
+/* ---------- daily goal & streak ---------- */
+const today=()=>localDay();
+function logAct(n=1){const d=today();S.days[d]=(S.days[d]||0)+n;const ks=Object.keys(S.days).map(Number).sort((a,b)=>a-b);while(ks.length>150)delete S.days[ks.shift()];save();if(!$('#v-today').hidden)renderStreak();const g=+S.goal||5;if(S.days[d]-n<g&&S.days[d]>=g)toast(`Daily goal reached. ${streak()}-day streak`)}
+function streak(){let d=today(),n=0;if(!S.days[d])d--;while(S.days[d]>0){n++;d--}return n}
+function renderStreak(){
+ const g=+S.goal||5,t=S.days[today()]||0,r=Math.min(1,t/g),C=2*Math.PI*27,s=streak();
+ const names=['S','M','T','W','T','F','S'];let wk='';
+ for(let i=6;i>=0;i--){const d=today()-i,v=S.days[d]||0,dt=new Date();dt.setDate(dt.getDate()-i);wk+=`<span><i class="${v>=g?'f':v>0?'p':''}"></i>${names[dt.getDay()]}</span>`}
+ $('#streak').innerHTML=`<div class="streak"><div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="#f5c400" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-r)}"/></svg><b>${Math.min(t,99)}/${g}</b></div><div><div class="big">${s} day${s===1?'':'s'}</div><div class="lbl">streak · ${t>=g?'goal done today':`${g-t} more idea${g-t===1?'':'s'} to today's goal`}</div></div><div class="week" aria-label="Last 7 days">${wk}</div></div>`;
+}
+
+/* ---------- daily insights ---------- */
+function insights(){
+ const d=today(),r=rng('ins'+d),pool=all().filter(b=>!S.done[b.id]),src=(pool.length>=7?pool:all()).slice();
+ for(let i=src.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[src[i],src[j]]=[src[j],src[i]]}
+ const out=[],used=new Set();
+ for(const b of src){if(out.length>=7)break;if(used.has(b.topic)&&src.length>20)continue;used.add(b.topic);out.push([b,Math.floor(r()*b.ideas.length)])}
+ return out;
+}
+let insIO=null;const seenIns=new Set(LS.get('ess-seen-'+localDay(),[]));
+function renderInsights(){
+ const list=insights();
+ $('#insights').innerHTML=list.map(([b,i],n)=>{const [,c1,c2]=TC[b.topic];return `<article class="ins" data-bid="${esc(b.id)}" data-ik="${esc(b.id+':'+i)}" style="--c2:${c2}"><p class="k"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c1};margin-right:6px"></span>${esc(b.topic)} · <span class="num">${n+1} of ${list.length}</span></p><h3 class="readable">${esc(b.ideas[i][0])}</h3><p class="readable">${esc(b.ideas[i][1])}</p><p class="k" style="margin:0 0 14px">From ${esc(b.t)}, ${esc(b.a)}</p><div class="row"><button class="btn" data-play="${esc(b.id)}" data-from="${i+1}">Listen</button><button class="btn" data-open="${esc(b.id)}">Open book</button></div></article>`}).join('');
+ insIO&&insIO.disconnect();
+ const tm={};insIO=new IntersectionObserver(es=>{for(const e of es){const k=e.target.dataset.ik;if(e.isIntersecting&&e.intersectionRatio>.7){if(!seenIns.has(k)&&!tm[k])tm[k]=setTimeout(()=>{if(!seenIns.has(k)){seenIns.add(k);LS.set('ess-seen-'+localDay(),[...seenIns]);logAct(1)}},5000)}else{clearTimeout(tm[k]);delete tm[k]}}},{threshold:[0,.7]});
+ document.querySelectorAll('.ins').forEach(el=>insIO.observe(el));
+}
+
+/* ---------- learning paths ---------- */
+const PATHS=[
+ {id:'cx',t:'Customer-first leader',d:'From effortless service to loyalty that drives growth.',b:['effortless-experience','setting-the-table','unreasonable-hospitality','outside-in','ultimate-question','never-lose-customer','hug-your-haters']},
+ {id:'b2b',t:'Build a B2B sales machine',d:'Discovery, pipeline and closing for outsourcing deals.',b:['mom-test','spin-selling','gap-selling','challenger-sale','fanatical-prospecting','predictable-revenue','trusted-advisor']},
+ {id:'indie',t:'Go independent',d:'Skills, systems and mindset for consultants and freelancers.',b:['so-good','e-myth','trusted-advisor','naval','designing-your-life','four-thousand-weeks']},
+ {id:'ride',t:'Ride the world',d:'Motorcycles, long roads and what travel teaches.',b:['jupiters-travels','long-way-round','motorcycle-diaries','zen-motorcycle','vagabonding']},
+ {id:'lead',t:'Lead people well',d:'Feedback, trust and culture for team leaders.',b:['radical-candor','five-dysfunctions','culture-code','culture-map','no-rules-rules','drive']},
+ {id:'deals',t:'Negotiate and win deals',d:'Persuasion, power and strategy for sales.',b:['never-split','good-strategy','art-of-war','48-laws','the-prince']},
+ {id:'calm',t:'A calm, focused mind',d:'From first breath to deep work.',b:['ten-percent-happier','miracle-of-mindfulness','wherever-you-go','power-of-now','meditations','deep-work']},
+ {id:'habits',t:'Build better habits',d:'Small daily changes that compound.',b:['atomic-habits','mindset','grit','seven-habits','ikigai']},
+ {id:'money',t:'Money that works for you',d:'Saving, investing and spending on what matters.',b:['richest-man-babylon','psychology-of-money','i-will-teach-you','rich-dad','die-with-zero']},
+ {id:'ai',t:'Understand the AI age',d:'What AI is, what it changes and what to watch.',b:['co-intelligence','prediction-machines','human-compatible','coming-wave','life-3-0']},
+ {id:'world',t:'How the world got here',d:'History and geography behind today’s politics.',b:['sapiens','guns-germs-steel','silk-roads','spqr','why-nations-fail','prisoners-of-geography']},
+ {id:'free',t:'Live and travel freely',d:'Remote work, slow travel and a rich life.',b:['four-hour-workweek','vagabonding','art-of-travel','geography-of-bliss','zen-motorcycle']},
+ {id:'tough',t:'Mental toughness',d:'Lessons from athletes and survivors.',b:['mans-search','cant-hurt-me','inner-game-tennis','relentless','mamba-mentality','legacy-all-blacks']}
+];
+const byTitle=t=>{const k=String(t).toLowerCase().replace(/[^a-z0-9]/g,'');return all().find(b=>b.t.toLowerCase().replace(/[^a-z0-9]/g,'')===k)};
+function pathItems(p){return p.b?p.b.map(id=>({b:byId(id)})).filter(x=>x.b):(p.items||[]).map(x=>({b:byTitle(x.t),t:x.t,a:x.a,why:x.why}))}
+const allPaths=()=>[...(S.paths||[]),...PATHS];
+function renderPaths(){
+ $('#paths').innerHTML=allPaths().map(p=>{const it=pathItems(p),dn=it.filter(x=>x.b&&S.done[x.b.id]).length;return `<button class="path" data-path="${esc(p.id)}"><b>${esc(p.t)}</b><p>${esc(p.d||'')}</p><p>${dn} of ${it.length} read${p.ai?' · made with AI':''}</p><div class="covers">${it.filter(x=>x.b).slice(0,6).map(x=>cover(x.b)).join('')}</div></button>`}).join('')+
+ (sample?`<div class="path new"><b>Build a path for your goal</b><p>Tell the AI what you want to get better at and it picks the books and the order.</p><form class="askbox pathform" id="pathForm" style="display:flex;flex-direction:column;width:100%"><input id="pathIn" placeholder="e.g. become a customer-focused C-level leader" aria-label="Your goal"><button class="btn dark" type="submit">Build my path</button></form><p class="status" id="pathStatus"></p></div>`:'');
+}
+async function buildPath(goal){
+ const st=$('#pathStatus');st.textContent='Choosing books and the best order…';
+ try{
+  const lib=all().map(b=>b.t+' ('+b.a+')').join('; ');
+  const r=await sample.json(`A reader wants to reach this goal: "${goal}". Build a learning path of 5 to 7 real, well-regarded non-fiction books in the best reading order. Prefer books from their library when they fit: ${lib}. You may add books outside the library.
+Return only JSON: {"title":"short path name, max 6 words","desc":"one sentence","items":[{"t":"exact book title","a":"author","why":"one sentence on why it is in this place in the path"}]}`,{modelTier:'default'});
+  const items=(r&&Array.isArray(r.items)?r.items:[]).filter(x=>x&&x.t).slice(0,8).map(x=>({t:String(x.t),a:String(x.a||''),why:String(x.why||'')}));
+  if(!items.length){st.textContent='No path came back. Try rephrasing your goal.';return}
+  const p={id:'u-'+slug(r.title||goal)+'-'+Date.now().toString(36),t:String(r.title||goal),d:String(r.desc||''),items,ai:true};
+  S.paths=[p,...(S.paths||[])];save();location.hash='path-'+p.id;
+ }catch(e){st.textContent=e&&e.code==='rate_limited'?'Too many requests right now. Try again in a minute.':'Couldn’t build the path right now.'}
+}
+function renderPath(id){
+ const p=allPaths().find(x=>x.id===id);if(!p){location.hash='today';return}
+ const it=pathItems(p),dn=it.filter(x=>x.b&&S.done[x.b.id]).length,next=it.find(x=>x.b&&!S.done[x.b.id]);
+ $('#v-path').innerHTML=`<button class="back" data-back>← Back</button><p class="kick" style="margin-top:12px">Learning path${p.ai?' · made with AI':''}</p><h1 class="serif" style="font-weight:500;font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px">${esc(p.t)}</h1><p class="muted" style="margin:0 0 14px">${esc(p.d||'')}</p><p style="margin:0">${dn} of ${it.length} books read</p><div class="prog" style="max-width:520px"><i style="width:${it.length?dn/it.length*100:0}%"></i></div>
+ <div class="row" style="margin:18px 0 10px">${next?`<button class="btn dark" data-open="${esc(next.b.id)}">Continue with ${esc(next.b.t)}</button>`:''}${p.ai?`<button class="btn" data-delpath="${esc(p.id)}">Remove path</button>`:''}</div>
+ ${it.map((x,i)=>x.b?`<div class="prow"><span class="n">${i+1}</span><button class="cvb" data-open="${esc(x.b.id)}" aria-label="${esc(x.b.t)}">${cover(x.b)}</button><div><b>${esc(x.b.t)}</b><p>${esc(x.b.a)}${x.why?' · '+esc(x.why):''}</p><p>${status(x.b)}</p></div><div class="act row"><button class="rd${S.done[x.b.id]?' on':''}" data-done="${esc(x.b.id)}" aria-label="Mark as read">${CHECK}</button></div></div>`:`<div class="prow"><span class="n">${i+1}</span><div class="cvw"><div class="cv" style="--c2:var(--soft);aspect-ratio:2/3"></div></div><div><b>${esc(x.t)}</b><p>${esc(x.a)}${x.why?' · '+esc(x.why):''}</p></div><div class="act">${sample?`<button class="btn" data-ess="${esc(x.t+' by '+x.a)}" data-back-to="${esc(p.id)}">Add to library</button>`:''}</div></div>`).join('')}`;
+}
+
+/* ---------- review: flashcards & quizzes ---------- */
+const INT=[1,2,4,8,16,32];
+let RV={mode:'home',queue:[],shown:false,quiz:null};
+function cardPool(){const ids=new Set([...Object.keys(S.done),...S.saved]);return all().filter(b=>ids.has(b.id)).flatMap(b=>b.ideas.map((x,i)=>b.id+':'+i))}
+function dueCards(){
+ const d=today(),pool=cardPool(),due=pool.filter(k=>S.rev[k]&&S.rev[k].due<=d);
+ const fresh=pool.filter(k=>!S.rev[k]),room=Math.max(0,10-(S.newd[d]||0));
+ return due.concat(fresh.slice(0,room));
+}
+const cardOf=k=>{const [id,i]=k.split(':');const b=byId(id);return b&&b.ideas[+i]?{b,i:+i,h:b.ideas[+i][0],t:b.ideas[+i][1]}:null};
+function grade(k,ok){
+ const d=today(),r=S.rev[k];
+ if(!r){S.newd[d]=(S.newd[d]||0)+1;for(const x of Object.keys(S.newd))if(+x<d-30)delete S.newd[x]}
+ const box=ok?Math.min((r?r.box:0)+1,INT.length-1):0;
+ S.rev[k]={box,due:ok?d+INT[box]:d};
+ logAct(1);
+}
+function renderReview(){
+ const v=$('#v-review');
+ if(RV.mode==='cards'){
+  const k=RV.queue[0],c=k&&cardOf(k);
+  if(!c){RV.mode='home';return renderReview()}
+  v.innerHTML=`<button class="back" data-rvhome>← Review</button><p class="muted" style="margin:12px 0">${RV.queue.length} card${RV.queue.length===1?'':'s'} left</p><div class="flash" data-bid="${esc(c.b.id)}"><p class="kick" style="margin:0">${esc(c.b.t)} · ${esc(c.b.a)}</p><h2>${esc(c.h)}</h2>${RV.shown?`<div class="ans readable">${esc(c.t)}</div><div class="row"><button class="btn" data-grade="0">Again</button><button class="btn dark" data-grade="1">Got it</button></div>`:`<p class="muted">Try to recall what this idea says, then check.</p><div class="row"><button class="btn dark" data-showans>Show answer</button></div>`}</div>`;
+  return;
+ }
+ if(RV.mode==='quiz'){
+  const q=RV.quiz,cq=q.qs[q.n];
+  if(!cq){const best=Math.max(S.quiz[q.b.id]||0,q.score);S.quiz[q.b.id]=best;save();v.innerHTML=`<button class="back" data-rvhome>← Review</button><div class="flash" style="margin-top:14px;align-items:flex-start"><p class="kick">${esc(q.b.t)}</p><h2>${q.score} of ${q.qs.length} right</h2><p class="muted">${q.score===q.qs.length?'Perfect. You know this book.':'Open the book to revisit the ideas you missed.'}</p><div class="row"><button class="btn dark" data-quiz="${esc(q.b.id)}">Try again</button><button class="btn" data-open="${esc(q.b.id)}">Open book</button></div></div>`;return}
+  v.innerHTML=`<button class="back" data-rvhome>← Review</button><p class="muted" style="margin:12px 0">${esc(q.b.t)} · question ${q.n+1} of ${q.qs.length}</p><div class="flash"><p class="kick" style="margin:0">Which idea is this?</p><p class="ans" style="margin:10px 0 0">${esc(cq.text)}</p><div class="opts">${cq.opts.map((o,j)=>`<button data-ans="${j}" class="${q.picked!=null?(j===cq.ok?'ok':j===q.picked?'bad':''):''}" ${q.picked!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>${q.picked!=null?`<div class="row"><button class="btn dark" data-qnext>${q.n+1<q.qs.length?'Next question':'See result'}</button></div>`:''}</div>`;
+  return;
+ }
+ const due=dueCards(),reads=all().filter(b=>S.done[b.id]||S.saved.includes(b.id)),hls=S.hl.length;
+ v.innerHTML=`<h1 class="serif" style="font-weight:500;font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px">Keep what you read.</h1><p class="muted" style="margin:0 0 22px">Ideas from books you've read or saved come back as flashcards, just before you'd forget them.</p>
+ <div class="flash" style="min-height:0"><div class="big" style="font-size:40px;font-weight:600;line-height:1">${due.length}</div><p style="margin:6px 0 16px">flashcard${due.length===1?'':'s'} due today</p>${due.length?`<div class="row" style="padding:0"><button class="btn dark" data-startcards>Start review</button></div>`:`<p class="muted" style="margin:0">${reads.length?'All done for today. New cards appear tomorrow.':'Mark a book as read or save it to start getting flashcards.'}</p>`}</div>
+ <h2 class="sec">Book quizzes <small>5 quick questions per book</small></h2>
+ ${reads.length?reads.map(b=>`<div class="prow"><span class="n"></span><button class="cvb" data-open="${esc(b.id)}" aria-label="${esc(b.t)}">${cover(b)}</button><div><b>${esc(b.t)}</b><p>${S.quiz[b.id]!=null?'Best score '+S.quiz[b.id]+' of '+Math.min(5,b.ideas.length):'Not taken yet'}</p></div><div class="act"><button class="btn" data-quiz="${esc(b.id)}">Take quiz</button></div></div>`).join(''):'<div class="empty">Quizzes appear for books you have read or saved.</div>'}
+ <h2 class="sec">Highlights <small>${hls}</small></h2>${hls?'<p class="muted">Select any text while reading and tap Highlight. They are all in Saved.</p><a class="btn" href="#saved">See highlights</a>':'<div class="empty">Select any text while reading and tap Highlight to keep it.</div>'}`;
+}
+function startQuiz(id){
+ const b=byId(id);if(!b)return;const r=rng(id+Date.now()),idx=b.ideas.map((_,i)=>i).sort(()=>r()-.5).slice(0,5);
+ const heads=b.ideas.map(x=>x[0]);
+ const qs=idx.map(i=>{const others=heads.filter((_,j)=>j!==i).sort(()=>r()-.5).slice(0,3),opts=[heads[i],...others].sort(()=>r()-.5);return{text:b.ideas[i][1],opts,ok:opts.indexOf(heads[i])}});
+ RV={mode:'quiz',queue:[],shown:false,quiz:{b,qs,n:0,score:0,picked:null}};location.hash='review';renderReview();scrollTo(0,0);
+}
+
+/* ---------- highlights ---------- */
+function addHl(bid,text){if(!bid||!text)return;S.hl.unshift({b:bid,t:text.slice(0,600),ts:Date.now()});save();toast('Highlighted');if(cur&&cur.id===bid)renderHlInBook()}
+function hlHTML(list){return list.map(h=>`<div class="hlq"><span>${esc(h.t)}</span><button data-delhl="${h.ts}" aria-label="Remove highlight">×</button></div>`).join('')}
+function renderHlInBook(){const el=$('#bookHl');if(!el||!cur)return;const l=S.hl.filter(h=>h.b===cur.id);el.innerHTML=l.length?`<h2 class="sec" style="margin-top:10px">Your highlights <small>${l.length}</small></h2>${hlHTML(l)}`:''}
+
+/* ---------- routing ---------- */
+function route(){
+ const h=location.hash.slice(1)||'today';
+ const isBook=h.startsWith('book-'),isPath=h.startsWith('path-'),v=isBook?'book':isPath?'path':(['today','library','review','saved','ask'].includes(h)?h:'today');
+ for(const s of ['today','library','review','saved','ask','book','path'])$('#v-'+s).hidden=s!==v;
+ document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
+ if(isPath){cur=null;if(LIB.length)renderPath(h.slice(5));return}
+ document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
+ if(isBook){const b=byId(h.slice(5));if(b){renderBook(b);scrollTo(0,0)}else if(LIB.length){location.hash='library';return}}
+ else{cur=null;({today:renderToday,library:renderLibrary,review:renderReview,saved:renderSaved,ask:renderAsk})[v]()}
+}
+function rerender(){const a=document.activeElement;if(a&&/TEXTAREA|INPUT/.test(a.tagName))return;const y=scrollY;route();scrollTo(0,y)}
+addEventListener('hashchange',route);
+
+/* ---------- saving & sync ---------- */
+let wT=null,writing=false,again=false,firstSync=false;
+function save(){LS.set('ess-state',S);clearTimeout(wT);wT=setTimeout(push,900);if(typeof markDirty==='function')markDirty()}
+async function push(){if(!stRef)return;if(writing){again=true;return}writing=true;try{await stRef.set(JSON.parse(JSON.stringify(S)))}catch(e){}writing=false;if(again){again=false;push()}}
+const setSync=m=>$('#syncLine').textContent=m;
+async function initSync(){
+ db=await cu('db');const u=await cu('user');
+ try{uid=u?await u.id():null}catch(e){uid=null}
+ if(!db||!uid){setSync(STANDALONE?'Offline app: everything is saved on this device. Use Export and Import backup to move it between your Mac and iPhone.':'Saved on this device. Open in Claude while signed in to sync your Mac and iPhone.');return}
+ stRef=db.doc(`data/users/${uid}/state`);
+ const timer=setTimeout(()=>setSync('Sync not reachable yet. Everything is kept on this device meanwhile.'),10000);
+ stRef.onSnapshot(s=>{
+  if(!s.metadata.fromCache){clearTimeout(timer);setSync('Synced across your devices.')}
+  if(s.metadata.hasPendingWrites)return;
+  if(s.exists){const d=s.data()||{};S=Object.assign(DEF(),JSON.parse(JSON.stringify(d)));LS.set('ess-state',S);rerender()}
+  else if(!s.metadata.fromCache&&(S.saved.length||Object.keys(S.notes).length||Object.keys(S.done).length||Object.keys(S.days).length))push();
+ },()=>{clearTimeout(timer);setSync('Saved on this device.')});
+ db.collection(`data/users/${uid}`).onSnapshot(q=>{
+  for(const d of q.docs)if(d.id.startsWith('ch-')){const v=d.data();if(v&&Array.isArray(v.chapters))CH[d.id.slice(3)]=v}
+  LS.set('ess-ch',CH);
+  const remote=q.docs.filter(d=>d.id.startsWith('ai-')).map(d=>d.data()).filter(valid),ids=new Set(remote.map(r=>r.id));
+  if(q.metadata.fromCache){AI=remote.concat(AI.filter(a=>!ids.has(a.id)))}
+  else if(!firstSync){firstSync=true;const local=AI.filter(a=>!ids.has(a.id));local.forEach(a=>db.collection(`data/users/${uid}`).doc(a.id).set(a).catch(()=>{}));AI=remote.concat(local)}
+  else AI=remote;
+  AI.sort((a,b)=>(b.added||0)-(a.added||0));LS.set('ess-ai',AI);rerender();
+ },()=>{});
+}
+function valid(b){return b&&typeof b.id==='string'&&typeof b.t==='string'&&Array.isArray(b.ideas)&&b.ideas.length&&b.ideas.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string')}
+async function storeAI(b){AI=[b,...AI.filter(a=>a.id!==b.id)];LS.set('ess-ai',AI);markDirty();if(db&&uid)try{await db.collection(`data/users/${uid}`).doc(b.id).set(b)}catch(e){}}
+async function storeCH(id,c){CH[id]=c;LS.set('ess-ch',CH);markDirty();if(db&&uid)try{await db.collection(`data/users/${uid}`).doc('ch-'+id).set(c)}catch(e){}}
+async function removeAI(id){AI=AI.filter(a=>a.id!==id);LS.set('ess-ai',AI);markDirty();S.saved=S.saved.filter(x=>x!==id);save();if(db&&uid)try{await db.collection(`data/users/${uid}`).doc(id).delete()}catch(e){}renderAsk()}
+
+/* ---------- audio ---------- */
+const A={queue:[],playing:false,paused:false,mode:null,book:null,lines:[]};
+const linesOf=b=>[{id:'h',text:`${b.t}, by ${b.a}. ${b.hook}`},...b.ideas.map(([h,t],i)=>({id:'i'+i,text:`${h}. ${t}`})),{id:'a',text:'Try this. '+b.act}];
+const ICON_P='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>',ICON_PL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
+function showLine(id){
+ const l=A.lines.find(x=>x.id===id);$('#plLine').textContent=l?l.text:'';
+ document.querySelectorAll('.idea.now').forEach(e=>e.classList.remove('now'));
+ if(cur&&A.book&&cur.id===A.book.id&&id&&(id[0]==='i'||id[0]==='c')){const el=$((id[0]==='i'?'#idea-':'#ch-')+id.slice(1));if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+}
+function setPlayer(on){$('#player').hidden=!on;$('#ppBtn').innerHTML=A.paused?ICON_PL:ICON_P;$('#ppBtn').setAttribute('aria-label',A.paused?'Resume':'Pause');$('#plRate').value=String(P.rate)}
+const chLines=b=>(CH[b.id]?.chapters||[]).map((c,i)=>({id:'c'+i,text:`${c.label||'Chapter '+(i+1)}. ${c.title}. ${c.summary}`.slice(0,1990)}));
+async function play(b,from=0,queue=[],mode){
+ stopAudio(true);A.book=b;A.queue=queue;A.lines=(mode==='ch'?chLines(b):linesOf(b)).slice(from);if(!A.lines.length){stopAudio();return}A.playing=true;A.paused=false;
+ $('#plTitle').textContent=b.t+' · '+b.a;setPlayer(true);
+ if(tts){A.mode='tts';
+  try{await tts.speak(A.lines.map(l=>({id:l.id,text:l.text,voice:P.voice||undefined,language:'en',rate:P.rate})));next()}
+  catch(e){const c=e&&e.code;if(c==='not_granted'||c==='unavailable'){tts=null;play(b,from,queue,mode)}else if(c==='rate_limited'||c==='busy'){toast('The voice is busy, try again in a moment');stopAudio()}}
+ }else if('speechSynthesis' in window){A.mode='web';webSpeak(0)}
+ else{toast('Audio is not available on this device');stopAudio()}
+}
+function next(){if(!A.playing)return;const n=A.queue.shift();if(n)play(n,0,A.queue);else stopAudio()}
+function webSpeak(i){
+ if(!A.playing)return;if(i>=A.lines.length)return next();
+ const u=new SpeechSynthesisUtterance(A.lines[i].text);u.rate=P.rate;u.lang='en-US';
+ const v=speechSynthesis.getVoices().find(v=>/^en/.test(v.lang)&&/Samantha|Daniel|Google|Natural/i.test(v.name));if(v)u.voice=v;
+ u.onstart=()=>showLine(A.lines[i].id);u.onend=()=>webSpeak(i+1);speechSynthesis.speak(u);
+}
+function stopAudio(keep){A.playing=false;if(!keep)A.queue=[];try{tts&&tts.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}showLine(null);if(!keep)setPlayer(false)}
+$('#ppBtn').onclick=()=>{if(A.mode==='tts'){try{A.paused?tts.resume():tts.pause()}catch(e){}}else{A.paused?speechSynthesis.resume():speechSynthesis.pause()}A.paused=!A.paused;setPlayer(true)};
+$('#plStop').onclick=()=>stopAudio();
+$('#plRate').onchange=e=>{P.rate=+e.target.value;LS.set('ess-prefs',P);if(A.mode==='tts')try{tts.setRate(P.rate)}catch(x){}};
+
+/* ---------- AI ---------- */
+const TOPIC_NAMES=TOPICS.map(t=>t[0]).join(', ');
+async function essence(q){
+ const st=$('#askStatus'),hit=all().find(b=>b.t.toLowerCase()===q.toLowerCase().trim());
+ if(hit){location.hash='book-'+hit.id;return}
+ if(!sample){st.textContent='AI is not available in this view. Open the page in Claude while signed in.';return}
+ st.textContent='Reading up on “'+q+'”… this takes a few seconds.';
+ try{
+  const r=await sample.json(`You write the core essence of a book for a minimalist idea library (like Deepstash). The reader asked for: "${q}".
+Identify the real, best-known book matching the request. Write its core ideas in your own plain words. Never quote or reproduce passages from the book. Be factually accurate about what the book argues. If you cannot identify a real book, return {"found": false}.
+Return only JSON of this shape:
+{"found": true, "t": "exact title", "a": "author(s)", "y": publication year as a number (negative for BC), "topic": one of [${TOPIC_NAMES}], "hook": "one sentence, max 20 words, what the book is about", "ideas": [["short idea heading, max 6 words", "a rich paragraph of 70 to 110 words that explains the idea, the reasoning or evidence the author gives, and a concrete example from the book"], ... 6 items, the most important ideas in order], "act": "one concrete action the reader can take today, max 25 words"}`,{modelTier:'default'});
+  if(!r||r.found===false){st.textContent='I couldn’t identify that book. Try the exact title and author.';return}
+  const b={id:'ai-'+slug(r.t||q),t:String(r.t||q),a:String(r.a||'Unknown'),y:Number.isFinite(+r.y)?+r.y:undefined,topic:TC[r.topic]?r.topic:'Personal development',hook:String(r.hook||''),ideas:(Array.isArray(r.ideas)?r.ideas:[]).filter(x=>Array.isArray(x)&&x.length>=2).map(x=>[String(x[0]),String(x[1])]).slice(0,8),act:String(r.act||''),ai:true,added:Date.now()};
+  if(!b.ideas.length){st.textContent='That answer came back empty. Please try again.';return}
+  await storeAI(b);st.textContent='';$('#askIn').value='';toast('Added to your library');location.hash='book-'+b.id;
+ }catch(e){st.textContent=e&&e.code==='rate_limited'?'Too many requests right now. Wait a minute and try again.':e&&e.code==='not_granted'?'AI access was declined for this page.':'Something went wrong. Please try again.'}
+}
+async function suggest(topic){
+ const box=$('#sugList');if(!sample){box.innerHTML='<p class="muted">AI is not available in this view.</p>';return}
+ box.innerHTML='<p class="muted">Finding books…</p>';
+ try{
+  const have=all().filter(b=>b.topic===topic).map(b=>b.t).join('; ');
+  const r=await sample.json(`Suggest 6 highly regarded real books on the topic "${topic}" for a curious professional. Exclude these titles: ${have}. Return only JSON: {"books":[{"t":"title","a":"author","why":"one sentence, max 18 words, why it is worth reading"}]}`,{modelTier:'quick'});
+  const list=(r&&Array.isArray(r.books)?r.books:[]).slice(0,8);
+  box.innerHTML=list.length?list.map(x=>`<div><span><b>${esc(x.t)}</b> <span class="muted">· ${esc(x.a)}</span><p>${esc(x.why)}</p></span><button class="btn" data-ess="${esc(x.t+' by '+x.a)}">Add</button></div>`).join(''):'<p class="muted">No suggestions came back. Try again.</p>';
+ }catch(e){box.innerHTML='<p class="muted">Couldn’t fetch suggestions right now.</p>'}
+}
+async function genChapters(id){
+ const b=byId(id);if(!b||!sample||chBusy[id])return;chBusy[id]=true;tab='ch';if(cur&&cur.id===id)rerender();
+ let err='';
+ try{
+  const r=await sample.json(`Write a chapter-by-chapter summary of the book "${b.t}" by ${b.a} for a reading app.
+Use the book's real chapters, in order, with their real titles. If the book has more than 20 chapters, summarise it by its parts or main sections instead (max 20) and set "unit" to "parts" or "sections". If you are not sure of the exact chapter titles, use short descriptive titles and set "exact" to false.
+For each chapter write a summary of 110 to 160 words in your own plain words: what the chapter argues or tells, the key examples or stories, and the main takeaway. Never quote passages from the book. Be accurate; do not invent events or claims the book doesn't make.
+Return only JSON: {"unit":"chapters","exact":true,"chapters":[{"label":"Chapter 1","title":"...","summary":"..."}]}`,{modelTier:'default'});
+  const list=(r&&Array.isArray(r.chapters)?r.chapters:[]).filter(x=>x&&x.title&&x.summary).slice(0,30).map(x=>({label:String(x.label||''),title:String(x.title),summary:String(x.summary)}));
+  if(!list.length)err='The summary came back empty. Please try again.';
+  else{S.chr[id]=[];save();await storeCH(id,{chapters:list,unit:['chapters','parts','sections'].includes(r.unit)?r.unit:'chapters',exact:r.exact!==false,made:Date.now()})}
+ }catch(e){err=e&&e.code==='rate_limited'?'Too many requests right now. Wait a minute and try again.':'Couldn’t write the chapters right now. Please try again.'}
+ chBusy[id]=false;if(cur&&cur.id===id){rerender();if(err){const s=$('#chStatus');s&&(s.textContent=err)}}
+}
+let chatAbort=null;
+async function askBook(q){
+ const out=$('#answer');if(!sample||!cur||!q)return;chatAbort&&chatAbort.abort();chatAbort=new AbortController();out.textContent='Thinking…';
+ try{await sample(`You are a reading companion inside a book-essence app. Book: "${cur.t}" by ${cur.a}. Its core ideas: ${cur.ideas.map(x=>x[0]+': '+x[1]).join(' | ')}.
+The reader works in business development and team leadership. Answer their question in plain English in under 150 words, in your own words, with no long quotations from the book. If the book doesn't cover it, say so briefly and answer from general knowledge.
+Question: ${q}`,{cache:false,signal:chatAbort.signal,onText:({text})=>{out.textContent=text}})}
+ catch(e){if(e&&e.name!=='AbortError')out.textContent=e&&e.code==='rate_limited'?'Too many questions right now, try again in a minute.':'Couldn’t answer right now.'}
+}
+
+/* ---------- word lookup ---------- */
+function wordAt(x,y){
+ let node,off;
+ if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return null;node=r.startContainer;off=r.startOffset}
+ else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(!p)return null;node=p.offsetNode;off=p.offset}
+ if(!node||node.nodeType!==3)return null;
+ const s=node.data,isL=c=>/[\p{L}\p{M}'’-]/u.test(c);let a=off,b=off;
+ while(a>0&&isL(s[a-1]))a--;while(b<s.length&&isL(s[b]))b++;
+ const w=s.slice(a,b).replace(/^['’-]+|['’-]+$/g,'');return w.length>1?{w,ctx:sentence(s,a)}:null;
+}
+function sentence(s,i){let a=s.lastIndexOf('. ',i);a=a<0?0:a+2;let b=s.indexOf('. ',i);b=b<0?s.length:b+1;return s.slice(a,b).trim()}
+async function lookup(w,ctx){
+ const sb=$('#sheetBody');$('#sheet').hidden=false;$('#pick').hidden=true;
+ const link=`<p style="margin:14px 0 0;font-size:14px"><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(w.toLowerCase())}" target="_blank" rel="noopener">Open in Wiktionary</a></p>`;
+ const head=`<div class="row" style="justify-content:space-between;align-items:flex-start"><h3>${esc(w)}</h3><button class="icon" data-closesheet aria-label="Close">×</button></div>`;
+ if(!sample){sb.innerHTML=head+'<p class="muted">Live definitions need the AI, available when this page is open in Claude.</p>'+link;return}
+ sb.innerHTML=head+'<p class="muted">Looking it up…</p>';
+ try{
+  const r=await sample.json(`Define the English word "${w}" as it is used in this sentence: "${ctx}". Return only JSON: {"phonetic":"IPA","pos":"part of speech","meaning":"one plain-English sentence, in this context","example":"a short new example sentence","synonyms":["up to 3"],"albanian":"Albanian translation","german":"German translation"}`,{modelTier:'quick'});
+  sb.innerHTML=head+`<p class="muted" style="margin:4px 0 0">${esc(r.phonetic||'')} ${esc(r.pos||'')}</p><p class="serif" style="font-size:19px;margin:12px 0 0">${esc(r.meaning||'')}</p><dl><dt>Example</dt><dd>${esc(r.example||'')}</dd><dt>Similar</dt><dd>${esc((r.synonyms||[]).join(', '))}</dd><dt>Shqip</dt><dd>${esc(r.albanian||'')}</dd><dt>Deutsch</dt><dd>${esc(r.german||'')}</dd></dl>${tts?`<button class="btn" style="margin-top:14px" data-sayword="${esc(w)}">Hear it</button>`:''}`+link;
+ }catch(e){sb.innerHTML=head+'<p class="muted">Couldn’t look that up right now.</p>'+link}
+}
+document.addEventListener('selectionchange',()=>{
+ clearTimeout(lookup.t);lookup.t=setTimeout(()=>{
+  const sel=getSelection(),pk=$('#pick'),txt=sel&&String(sel).replace(/\s+/g,' ').trim(),host=sel&&sel.anchorNode&&(sel.anchorNode.nodeType===3?sel.anchorNode.parentElement:sel.anchorNode);
+  const zone=host&&host.closest('.readable'),bidEl=host&&host.closest('[data-bid]');
+  if(!txt||txt.length<2||txt.length>600||!zone){pk.hidden=true;return}
+  const one=/^[\p{L}'’-]{2,32}$/u.test(txt);
+  pk.dataset.w=txt;pk.dataset.ctx=sentence(sel.anchorNode.data||'',sel.anchorOffset);pk.dataset.bid=bidEl?bidEl.dataset.bid:'';
+  $('#pkLk').hidden=!one;$('#pkHl').hidden=!pk.dataset.bid||txt.length<3;
+  if($('#pkLk').hidden&&$('#pkHl').hidden){pk.hidden=true;return}
+  const r=sel.getRangeAt(0).getBoundingClientRect();pk.style.left=Math.max(8,Math.min(innerWidth-220,r.left))+'px';pk.style.top=Math.max(70,r.top-52)+'px';pk.hidden=false;
+ },250)});
+$('#pkLk').onclick=()=>{const p=$('#pick');lookup(p.dataset.w,p.dataset.ctx)};
+$('#pkHl').onclick=()=>{const p=$('#pick');addHl(p.dataset.bid,p.dataset.w);p.hidden=true;try{getSelection().removeAllRanges()}catch(e){}};
+
+/* ---------- files & backups ---------- */
+const STANDALONE=!!window.ESSENCE_STANDALONE;
+async function saveFile(filename,data){
+ const dl=await cu('downloads');
+ if(dl){try{await dl.save({filename,data});return true}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the file ('+(e&&e.code||'error')+')');return false}}
+ try{const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Downloads aren’t available here');return false}
+}
+async function exportData(){
+ const d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const ok=await saveFile(`Essence backup ${stamp}.json`,JSON.stringify({app:'essence',v:1,ts:Date.now(),S,AI,CH}));
+ if(ok)toast('Backup saved. Open it in the other app with Import.');
+}
+async function importData(file){
+ let d;try{d=JSON.parse(await file.text())}catch(e){toast('That file isn’t an Essence backup');return}
+ if(!d||d.app!=='essence'||!d.S){toast('That file isn’t an Essence backup');return}
+ const [nb,nc]=await mergeData(d);
+ toast(`Imported. ${nb} AI books and ${nc} chapter summaries added.`);rerender();
+}
+async function mergeData(d){
+ const I=Object.assign(DEF(),d.S||{});
+ S.saved=[...new Set([...S.saved,...(I.saved||[])])];
+ for(const k of ['notes','bnotes'])for(const [x,v] of Object.entries(I[k]||{}))if(v&&!S[k][x])S[k][x]=v;
+ for(const [x,v] of Object.entries(I.prog||{}))S.prog[x]=Math.max(S.prog[x]??-1,v);
+ for(const [x,v] of Object.entries(I.done||{}))if(!S.done[x])S.done[x]=v;
+ for(const [x,v] of Object.entries(I.chr||{}))S.chr[x]=[...new Set([...(S.chr[x]||[]),...v])];
+ for(const [x,v] of Object.entries(I.days||{}))S.days[x]=Math.max(S.days[x]||0,v);
+ for(const [x,v] of Object.entries(I.quiz||{}))S.quiz[x]=Math.max(S.quiz[x]||0,v);
+ for(const [x,v] of Object.entries(I.rev||{}))if(!S.rev[x]||S.rev[x].box<v.box)S.rev[x]=v;
+ const hts=new Set(S.hl.map(x=>x.ts));for(const x of I.hl||[])if(!hts.has(x.ts))S.hl.push(x);S.hl.sort((a,b)=>b.ts-a.ts);
+ const pids=new Set((S.paths||[]).map(x=>x.id));S.paths=[...(S.paths||[]),...(I.paths||[]).filter(x=>!pids.has(x.id))];
+ save();
+ let nb=0,nc=0;
+ for(const b of d.AI||[])if(valid(b)&&!AI.some(a=>a.id===b.id)){await storeAI(b);nb++}
+ for(const [x,c] of Object.entries(d.CH||{}))if(c&&Array.isArray(c.chapters)&&!CH[x]){await storeCH(x,c);nc++}
+ return [nb,nc];
+}
+
+/* ---------- cloud sync (offline app, Supabase) ---------- */
+const SB_URL='https://gcqqrcjijcpfinzwfxgb.supabase.co',SB_KEY='sb_publishable_jsmg_iIeDK2dBvChzPRLaw_1B6C2P3a';
+let sb=null,sbUser=null,dirty=LS.get('ess-dirty',false),pushT=null,pulling=false;
+function markDirty(){if(!STANDALONE)return;dirty=true;LS.set('ess-dirty',true);clearTimeout(pushT);pushT=setTimeout(cloudPush,2500)}
+const cloudLine=m=>{const el=$('#cloudState');if(el)el.textContent=m};
+async function cloudPush(){
+ if(!sb||!sbUser||!navigator.onLine)return;
+ const now=new Date().toISOString();
+ const {error}=await sb.from('essence_state').upsert({user_id:sbUser.id,data:{S,AI,CH},updated_at:now});
+ if(error){cloudLine('Sync failed: '+error.message);return}
+ dirty=false;LS.set('ess-dirty',false);LS.set('ess-lastsync',now);cloudLine('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+}
+async function cloudPull(){
+ if(!sb||!sbUser||!navigator.onLine||pulling)return;pulling=true;
+ try{
+  const {data,error}=await sb.from('essence_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();
+  if(error){cloudLine('Sync failed: '+error.message);return}
+  const last=LS.get('ess-lastsync','');
+  if(!data){await cloudPush();return}
+  if(data.updated_at>last){
+   const d=data.data||{};
+   if(dirty||!last){mergeData(d);await cloudPush()}
+   else{S=Object.assign(DEF(),d.S||{});AI=Array.isArray(d.AI)?d.AI.filter(valid):[];CH=d.CH||{};LS.set('ess-state',S);LS.set('ess-ai',AI);LS.set('ess-ch',CH);LS.set('ess-lastsync',data.updated_at);cloudLine('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
+   rerender();
+  }else if(dirty)await cloudPush();
+  else cloudLine('Up to date');
+ }finally{pulling=false}
+}
+function renderCloud(){
+ const box=$('#cloudBox');if(!box)return;
+ if(!sb){box.innerHTML='<p class="howto" style="padding:0">Sync isn’t available right now.</p>';return}
+ if(sbUser){box.innerHTML=`<p style="margin:0 0 10px">Signed in as <b>${esc(sbUser.email||'')}</b></p><div class="row"><button class="btn dark" id="cloudNow">Sync now</button><button class="btn" id="cloudOut">Sign out</button></div><p class="howto" style="padding:0" id="cloudState">${navigator.onLine?'':'Offline. Changes sync when you’re back online.'}</p>`;
+  $('#cloudNow').onclick=()=>{cloudLine('Syncing…');cloudPull()};$('#cloudOut').onclick=async()=>{await sb.auth.signOut();sbUser=null;LS.set('ess-lastsync','');renderCloud()};return}
+ box.innerHTML=`<p class="howto" style="padding:0;margin:0 0 10px">Sign in with the same email and password on your Mac and iPhone to keep everything in sync.</p><form id="cloudForm" style="display:grid;gap:8px"><input type="email" id="cEmail" placeholder="Email" autocomplete="email" required class="search" style="margin:0"><input type="password" id="cPass" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required class="search" style="margin:0"><div class="row"><button class="btn dark" type="submit" data-mode="in">Sign in</button><button class="btn" type="submit" data-mode="up">Create account</button></div></form><p class="howto" style="padding:0" id="cloudState"></p>`;
+ $('#cloudForm').onsubmit=async e=>{e.preventDefault();const mode=e.submitter?.dataset.mode||'in',email=$('#cEmail').value.trim(),password=$('#cPass').value;cloudLine(mode==='up'?'Creating account…':'Signing in…');
+  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){cloudLine(r.error.message);return}
+  if(mode==='up'&&!r.data.session){cloudLine('Check your email and tap the confirmation link, then come back and sign in.');return}
+ };
+}
+async function initCloud(){
+ if(!STANDALONE||!window.supabase)return;
+ try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
+ if(!sb){renderCloud();return}
+ const {data}=await sb.auth.getSession();sbUser=data.session?.user||null;renderCloud();
+ sb.auth.onAuthStateChange((ev,session)=>{const was=sbUser;sbUser=session?.user||null;if(!!was!==!!sbUser)renderCloud();if(sbUser&&ev==='SIGNED_IN')cloudPull()});
+ if(sbUser)cloudPull();
+ addEventListener('online',()=>{renderCloud();cloudPull()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPull();else if(dirty)cloudPush()});
+ setInterval(()=>{if(document.visibilityState==='visible')cloudPull()},90000);
+}
+
+/* ---------- Kobo EPUB ---------- */
+function loadZip(){return window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='jszip.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const xh=(title,body)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en"><head><title>${esc(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${body}</body></html>`;
+async function exportEpub(which){
+ let books=which==='saved'?S.saved.map(byId).filter(Boolean):all();
+ if(!books.length){toast('Save a few books first');return}
+ books=TOPICS.flatMap(([n])=>books.filter(b=>b.topic===n));
+ toast('Building your EPUB…');
+ try{await loadZip()}catch(e){toast('Couldn’t load the EPUB builder');return}
+ const z=new JSZip(),id='urn:uuid:essence-'+Date.now(),now=new Date().toISOString().replace(/\.\d+Z$/,'Z'),title=which==='saved'?'Essence · Saved books':'Essence · Library';
+ z.file('mimetype','application/epub+zip',{compression:'STORE'});
+ z.file('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+ z.file('OEBPS/style.css','body{font-family:serif;line-height:1.5;margin:0 4%}h1{font-size:1.6em;margin:1em 0 .2em}h2{font-size:1.1em;margin:1.4em 0 .3em}.by{color:#555;margin:0}.hook{font-style:italic}.try{border:1px solid #999;padding:.6em .8em;margin-top:1.4em}.note{border-left:3px solid #000;padding-left:.7em;margin:.5em 0;font-family:sans-serif;font-size:.9em}.tp{text-align:center;margin-top:30%}');
+ z.file('OEBPS/title.xhtml',xh(title,`<div class="tp"><h1>${esc(title)}</h1><p>${books.length} books distilled to their core ideas</p><p>${new Date().toLocaleDateString()}</p></div>`));
+ books.forEach((b,i)=>{
+  const nb=S.bnotes[b.id];
+  z.file(`OEBPS/b${i}.xhtml`,xh(b.t,`<h1>${esc(b.t)}</h1><p class="by">${esc(b.a)} · ${esc(b.topic)}</p><p class="hook">${esc(b.hook)}</p>${b.ideas.map(([h,t],j)=>{const n=S.notes[b.id+':'+j];return `<h2>${j+1}. ${esc(h)}</h2><p>${esc(t)}</p>${n?`<p class="note">My note: ${esc(n)}</p>`:''}`}).join('')}<div class="try"><b>Try this:</b> ${esc(b.act)}</div>${CH[b.id]?`<h2>Chapter by chapter</h2>${CH[b.id].chapters.map((c,j)=>{const n=S.notes[b.id+':c'+j];return `<h3>${esc(c.label||'Chapter '+(j+1))}: ${esc(c.title)}</h3><p>${esc(c.summary)}</p>${n?`<p class="note">My note: ${esc(n)}</p>`:''}`}).join('')}`:''}${S.done[b.id]?'<p class="by">✓ Read</p>':''}${S.hl.some(x=>x.b===b.id)?`<h2>My highlights</h2>${S.hl.filter(x=>x.b===b.id).map(x=>`<p class="note">${esc(x.t)}</p>`).join('')}`:''}${nb?`<h2>My notes</h2><p class="note">${esc(nb).replace(/\n/g,'<br/>')}</p>`:''}`));
+ });
+ const groups=TOPICS.map(([n])=>[n,books.map((b,i)=>[b,i]).filter(([b])=>b.topic===n)]).filter(g=>g[1].length);
+ z.file('OEBPS/nav.xhtml',xh('Contents',`<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${groups.map(([n,l])=>`<li><a href="b${l[0][1]}.xhtml">${esc(n)}</a><ol>${l.map(([b,i])=>`<li><a href="b${i}.xhtml">${esc(b.t)}</a></li>`).join('')}</ol></li>`).join('')}</ol></nav>`));
+ let po=1;z.file('OEBPS/toc.ncx',`<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${id}"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>${groups.map(([n,l])=>`<navPoint id="t${po}" playOrder="${po++}"><navLabel><text>${esc(n)}</text></navLabel><content src="b${l[0][1]}.xhtml"/>${l.map(([b,i])=>`<navPoint id="n${i}" playOrder="${po++}"><navLabel><text>${esc(b.t)}</text></navLabel><content src="b${i}.xhtml"/></navPoint>`).join('')}</navPoint>`).join('')}</navMap></ncx>`);
+ z.file('OEBPS/content.opf',`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${id}</dc:identifier><dc:title>${esc(title)}</dc:title><dc:creator>Essence</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">${now}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/><item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>${books.map((b,i)=>`<item id="b${i}" href="b${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine toc="ncx"><itemref idref="title"/><itemref idref="nav"/>${books.map((b,i)=>`<itemref idref="b${i}"/>`).join('')}</spine></package>`);
+ const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip',compression:'DEFLATE'});
+ if(await saveFile(which==='saved'?'Essence Saved.epub':'Essence Library.epub',blob))toast('EPUB saved. Copy it to your Kobo.');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a');
+ if(lookMode&&!t&&e.target.closest('#reader .readable')){const r=wordAt(e.clientX,e.clientY);if(r)lookup(r.w,r.ctx);return}
+ if(!t)return;const d=t.dataset;
+ if(d.open){location.hash='book-'+d.open}
+ else if(d.done){if(S.done[d.done])delete S.done[d.done];else{S.done[d.done]=Date.now();toast('Marked as read')}save();rerender()}
+ else if(d.readf){readF=d.readf;renderLibrary()}
+ else if(d.tab&&cur){tab=d.tab;$('#tabIdeas').hidden=tab!=='ideas';$('#tabCh').hidden=tab!=='ch';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));if(t.closest('.row'))$('.tabs').scrollIntoView({behavior:'smooth'})}
+ else if(d.chr!==undefined&&cur){const l=S.chr[cur.id]=S.chr[cur.id]||[],i=+d.chr,j=l.indexOf(i);j<0?l.push(i):l.splice(j,1);if(j<0)logAct(1);const c=CH[cur.id];if(c&&l.length===c.chapters.length&&!S.done[cur.id]){S.done[cur.id]=Date.now();toast('All chapters read. Book marked as read')}save();rerender()}
+ else if(d.gench){genChapters(d.gench)}
+ else if(d.path){location.hash='path-'+d.path}
+ else if(d.delpath){S.paths=(S.paths||[]).filter(x=>x.id!==d.delpath);save();location.hash='today'}
+ else if(d.startcards!==undefined){RV={mode:'cards',queue:dueCards(),shown:false,quiz:null};renderReview();scrollTo(0,0)}
+ else if(d.showans!==undefined){RV.shown=true;renderReview()}
+ else if(d.grade!==undefined){const k=RV.queue.shift(),ok=d.grade==='1';grade(k,ok);if(!ok)RV.queue.push(k);RV.shown=false;if(!RV.queue.length){RV.mode='home';toast('Review done for today')}renderReview()}
+ else if(d.rvhome!==undefined){RV={mode:'home',queue:[],shown:false,quiz:null};renderReview()}
+ else if(d.quiz){startQuiz(d.quiz)}
+ else if(d.ans!==undefined&&RV.quiz){const q=RV.quiz,j=+d.ans;q.picked=j;if(j===q.qs[q.n].ok)q.score++;renderReview()}
+ else if(d.qnext!==undefined&&RV.quiz){RV.quiz.n++;RV.quiz.picked=null;if(RV.quiz.n>=RV.quiz.qs.length)logAct(2);renderReview()}
+ else if(d.delhl){S.hl=S.hl.filter(x=>String(x.ts)!==d.delhl);save();t.closest('.hlq').remove()}
+ else if(d.playch){const b=byId(d.playch);b&&play(b,0,[],'ch')}
+ else if(d.saych!==undefined&&cur){play(cur,+d.saych,[],'ch')}
+ else if(d.back!==undefined){history.length>1?history.back():location.hash='library'}
+ else if(d.topic){filter=d.topic;renderLibrary()}
+ else if(d.play){const b=byId(d.play);b&&play(b,+(d.from||0))}
+ else if(d.say!==undefined&&cur){play(cur,+d.say+1)}
+ else if(d.playtopic){const l=all().filter(b=>b.topic===d.playtopic);l.length&&play(l[0],0,l.slice(1));toast('Playing '+d.playtopic+': '+l.length+' books')}
+ else if(d.save){const i=S.saved.indexOf(d.save);i<0?S.saved.unshift(d.save):S.saved.splice(i,1);save();t.classList.toggle('on',i<0);t.textContent=i<0?'Saved':'Save'}
+ else if(d.note){const sec=t.closest('.idea');let ta=sec.querySelector('textarea');if(!ta){sec.insertAdjacentHTML('beforeend',`<textarea class="note" data-nk="${esc(d.note)}" aria-label="Note" placeholder="Your thoughts on this idea"></textarea>`);ta=sec.querySelector('textarea')}ta.focus()}
+ else if(d.look!==undefined){lookMode=!lookMode;$('#reader').classList.toggle('lookmode',lookMode);t.classList.toggle('on',lookMode);t.setAttribute('aria-pressed',lookMode);toast(lookMode?'Tap any word to look it up':'Word lookup off')}
+ else if(d.sug){suggest(d.sug)}
+ else if(d.ess){essence(d.ess)}
+ else if(d.del){removeAI(d.del)}
+ else if(d.epub){exportEpub(d.epub)}
+ else if(d.closesheet!==undefined){$('#sheet').hidden=true}
+ else if(d.sayword&&tts){tts.speak(d.sayword,{voice:P.voice||undefined,language:'en'}).catch(()=>{})}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.nk){const v=t.value;v.trim()?S.notes[t.dataset.nk]=v:delete S.notes[t.dataset.nk];save()}
+ else if(t.dataset.bn){const v=t.value;v.trim()?S.bnotes[t.dataset.bn]=v:delete S.bnotes[t.dataset.bn];save()}
+ else if(t.id==='q'){query=t.value;renderLibrary()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='pathForm'){const v=$('#pathIn').value.trim();v&&buildPath(v)}else if(e.target.id==='askForm'){const v=$('#askIn').value.trim();v&&essence(v)}else if(e.target.dataset.chat!==undefined){const i=e.target.querySelector('input');askBook(i.value.trim())}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').hidden=true;$('#settings').hidden=true}});
+$('#openSettings').onclick=()=>{$('#settings').hidden=false};
+$('#closeSettings').onclick=()=>{$('#settings').hidden=true};
+$('#settings').onclick=e=>{if(e.target.id==='settings')$('#settings').hidden=true};
+$('#expData').onclick=exportData;$('#impFile').onchange=e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''};
+if(STANDALONE){$('#cloudField').hidden=false;initCloud();document.querySelector('.nav a[data-v="ask"]').hidden=true;$('#installRow').innerHTML='<span class="muted" style="font-size:15px">iPhone: open in Safari, tap Share, then “Add to Home Screen”. Mac: in Safari choose File, then “Add to Dock”. Works offline after the first visit.</span>';$('#installRow').nextElementSibling.hidden=true}
+$('#setGoal').value=String(S.goal||5);$('#setGoal').onchange=e=>{S.goal=+e.target.value;save();if(!$('#v-today').hidden)renderStreak()};
+$('#setVoice').value=P.voice;$('#setSize').value=P.size;document.documentElement.style.setProperty('--rs',P.size+'px');
+$('#setVoice').onchange=e=>{P.voice=e.target.value;LS.set('ess-prefs',P)};
+$('#setSize').oninput=e=>{P.size=+e.target.value;LS.set('ess-prefs',P);document.documentElement.style.setProperty('--rs',P.size+'px')};
+
+/* ---------- desktop app ---------- */
+function appIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#121212';g.fillRect(0,0,256,256);g.fillStyle='#ffffff';g.font='500 170px Georgia, serif';g.textAlign='center';g.textBaseline='middle';g.fillText('e',122,120);g.fillStyle='#f5c400';g.beginPath();g.arc(186,182,20,0,7);g.fill();return c.toDataURL('image/png')}
+cu('desktop').then(async d=>{
+ if(!d)return;
+ if(d.app&&d.app.dock){d.app.dock.setIcon(appIcon()).catch(()=>{});return}
+ const st=await d.install?.state().catch(()=>'unavailable');
+ if(st==='available'||(st==='installed'&&d.install.open)){
+  const b=document.createElement('button');b.className='btn dark';b.textContent=st==='available'?'Install on this Mac':'Open the Mac app';
+  b.onclick=()=>(st==='available'?d.install.request():d.install.open()).then(r=>r==='installed'&&toast('Installing…')).catch(()=>{});
+  $('#installRow').replaceChildren(b);
+ }
+});
+
+/* ---------- start ---------- */
+cu('sample').then(s=>{sample=s;rerender()});
+cu('tts').then(t=>{tts=t;if(t)t.onLine(({id})=>id&&showLine(id))});
+initSync();
+fetch('library.json').then(r=>r.json()).then(d=>{LIB=d;route()}).catch(()=>{$('#todayHero').innerHTML='<p class="muted">The library could not load. Reload the page to try again.</p>'});
+route();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
