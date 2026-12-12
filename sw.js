@@ -1,4 +1,4 @@
-const C='essence-233d321186';
+const C='essence-60499176ca';
 const CORE=['./','index.html','library.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','jszip.min.js','supabase.js','full/art-of-war.json','full/meditations.json','full/plato-republic.json','full/the-prince.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
