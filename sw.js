@@ -1,4 +1,4 @@
-const C='essence-ee2c6bf5db';
+const C='essence-f6c73f408b';
 const CORE=['./','index.html','library.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','jszip.min.js','supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
